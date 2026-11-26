@@ -20,8 +20,8 @@
   Bản đồ                Google Maps Platform (chưa tích hợp — Milestone 4-5)
   AI                    Provider có thể cấu hình (chưa tích hợp — Milestone 6)
   Ngôn ngữ              Tiếng Việt
-  Trạng thái tổng thể   Milestone 1-4 đã DONE và kiểm tra thật với Supabase (trừ M2-008 tạm hoãn vì chủ dự án chưa đủ thiết bị, không chặn tiến độ). Sẵn sàng bắt đầu Milestone 5 (bản đồ và thời gian di chuyển)
-  Milestone hiện tại    M5 --- Bản đồ và thời gian di chuyển (chưa bắt đầu)
+  Trạng thái tổng thể   Milestone 1-4 đã DONE và kiểm tra thật với Supabase (trừ M2-008 tạm hoãn). Milestone 5: bản đồ (M5-001/002/008) đã DONE và xác nhận trên thiết bị thật; phần tính thời gian di chuyển (M5-003 trở đi) chưa bắt đầu, dự kiến gặp lại vấn đề billing của Google Routes API
+  Milestone hiện tại    M5 --- Bản đồ và thời gian di chuyển (IN_PROGRESS)
   Cập nhật gần nhất     2026-11-18
 
 > Claude phải thay các giá trị "chưa xác minh" sau khi kiểm tra
@@ -49,7 +49,7 @@ chứng kiểm tra. Nếu chưa chạy trên thiết bị thật, phải ghi rõ
   M2          Authentication và Couple           `[~]`        M2-001..007 DONE (đã kiểm tra thật với Supabase); M2-008 DEFERRED (chủ dự án chưa đủ thiết bị, 2026-11-18)
   M3          Địa chỉ và sở thích                `[x]`        Xong 2026-11-18, đã kiểm tra thật với Supabase (bao gồm M3-008 — RLS chặn đúng)
   M4          Khám phá địa điểm                  `[x]`        Xong 2026-11-26, toàn bộ M4-001..009 đã kiểm tra thật với Supabase/thiết bị
-  M5          Bản đồ và thời gian di chuyển      `[ ]`        
+  M5          Bản đồ và thời gian di chuyển      `[~]`        M5-001/002/008 DONE (đã kiểm tra thật trên thiết bị); M5-003..007/009 (thời gian di chuyển) chưa làm
   M6          Planner logic và AI                `[ ]`        
   M7          Đồng bộ và lịch sử                 `[ ]`        
   M8          Kiểm thử và build                  `[ ]`        
@@ -593,15 +593,40 @@ lệnh kiểm tra, kết quả và ghi chú.
 
 ### M5 --- Bản đồ và thời gian di chuyển
 
--   [ ] **M5-001 --- Chọn thư viện bản đồ tương thích Expo**
--   [ ] **M5-002 --- Hiển thị bản đồ và marker**
+-   [x] **M5-001 --- Chọn thư viện bản đồ tương thích Expo**
+    -   Bắt đầu: 2026-11-26. Hoàn thành: 2026-11-26.
+    -   Trước khi làm, đã hỏi chủ dự án qua AskUserQuestion: `react-native-maps`
+        (lựa chọn phổ biến nhất) trên Android bắt buộc Google Maps SDK —
+        gặp lại đúng vấn đề billing của BUG-012 (Google Maps Platform cần
+        thẻ thanh toán ở cấp project, không chỉ riêng API). Chủ dự án
+        chọn **WebView + Leaflet.js** để giữ được Expo Go (không cần
+        custom dev client như phương án MapLibre).
+    -   File: `src/components/map/LeafletMap.tsx`.
+-   [x] **M5-002 --- Hiển thị bản đồ và marker**
+    -   Hoàn thành: 2026-11-26.
+    -   Đã làm: Component `LeafletMap` (WebView chứa HTML nhúng
+        Leaflet.js qua CDN + tile OpenStreetMap công khai), nhận danh
+        sách marker, hiển thị trong màn chi tiết địa điểm
+        (`place-detail.tsx`). Ghi chú: tile OSM công khai chỉ phù hợp
+        mức dùng rất nhẹ (2 người dùng) — nếu mở rộng quy mô cần đổi
+        sang nhà cung cấp tile thương mại có gói miễn phí.
+    -   Kiểm tra đã chạy: lint/typecheck/test PASS (14/14, thêm mock
+        `react-native-webview` vào `jest.setup.js`). **Đã kiểm tra trên
+        thiết bị thật (2026-11-26)** — chủ dự án tự mở 1 địa điểm ở tab
+        Khám phá, xác nhận bản đồ OpenStreetMap hiển thị đúng. M5-001/002
+        chuyển DONE hoàn toàn.
 -   [ ] **M5-003 --- Xác minh khả năng hỗ trợ phương tiện của Routes
     API**
 -   [ ] **M5-004 --- Tạo server-side route endpoint**
 -   [ ] **M5-005 --- Hiển thị khoảng cách và thời gian**
 -   [ ] **M5-006 --- Hiển thị tuyến đường/chặng**
 -   [ ] **M5-007 --- Fallback khi API không hỗ trợ hoặc lỗi**
--   [ ] **M5-008 --- Nút mở Google Maps**
+-   [x] **M5-008 --- Nút mở Google Maps**
+    -   Hoàn thành: 2026-11-26 (thực ra đã làm từ M4-006, nay ghi nhận
+        lại đúng chỗ theo spec M5). Nút "Mở trong Google Maps" ở
+        `place-detail.tsx` dùng link chuẩn `google.com/maps/search`,
+        không cần API key, mở app Google Maps thật hoặc trình duyệt nếu
+        chưa cài.
 -   [ ] **M5-009 --- Cache route phù hợp và kiểm soát quota**
 
 ### M6 --- Planner logic và AI
@@ -762,6 +787,8 @@ cần đến.
   2026-11-18   M4-008, M4-009   Thêm cache đơn giản (TTL 5 phút) vào `placesSearch.ts`; viết migration `saved_places`, `src/features/places/savedPlaces.ts`, nối nút tim ở tab Khám phá thành lưu/bỏ lưu thật   lint/typecheck/test PASS (13/13)   **Chưa kiểm tra với Supabase thật** — cần chủ dự án chạy migration mới (việc U-010)
   2026-11-26   M4-009 (kiểm tra thật)   Project Supabase bị tạm dừng do gói miễn phí không hoạt động lâu — chủ dự án resume + chạy migration mới qua SQL Editor; Claude test trực tiếp qua REST API   `INSERT` → **HTTP 201**; tự đọc lại → **HTTP 200**; thêm trùng → **HTTP 409** (unique chặn đúng); tài khoản khác đọc → **0 dòng** (RLS chặn đúng); xoá → **HTTP 204**   M4-009 xác nhận DONE hoàn toàn
   2026-11-26   M4-006   Viết `src/app/place-detail.tsx` (địa chỉ, giờ mở cửa, số điện thoại bấm gọi, lưu yêu thích, mở Google Maps), nối từ tab Khám phá   lint/typecheck/test PASS (14/14, thêm 1 smoke test)   Milestone 4 hoàn tất toàn bộ (M4-001..009)
+  2026-11-26   M5-001, M5-002   Hỏi chủ dự án về `react-native-maps` cần Google Maps SDK trên Android (BUG-013) → chọn WebView + Leaflet. Viết `src/components/map/LeafletMap.tsx`, nối vào `place-detail.tsx`, cài `react-native-webview`   lint/typecheck/test PASS (14/14, thêm mock `react-native-webview`)   **Chưa kiểm tra trên thiết bị thật** — cần chủ dự án tự mở app xem bản đồ có hiển thị đúng không
+  2026-11-26   M5-001, M5-002 (xác nhận thật)   Chủ dự án tự mở 1 địa điểm ở tab Khám phá trên điện thoại thật qua tunnel ngrok   **PASS — bản đồ OpenStreetMap hiển thị đúng**   M5-001/002 chuyển DONE hoàn toàn
 
 ## 9. Lịch sử thay đổi phạm vi (Change Log)
 
@@ -790,6 +817,7 @@ cần đến.
   BUG-010   Chủ dự án báo có vệt đen ở đáy màn hình + nội dung trống khi chuyển tab (chạy thật trên Android qua Expo Go)   Thấp   **Không phải lỗi** — xác nhận 2026-11-16 qua ảnh chụp bạn gửi: đó là khung "Bundling... app/(tabs)/index.tsx" của Expo (bình thường khi dev qua Expo Go, Metro biên dịch từng màn theo yêu cầu). Sẽ không còn khi build app thật. Vẫn giữ 2 cải thiện đã làm (`sceneStyle`, sửa API `expo-navigation-bar`) vì vô hại và có ích.   Không áp dụng
   BUG-011   `private_places`: blueprint mục 7.5 gợi ý cột `couple_id` + nhãn ví dụ "Nhà người yêu" (ngụ ý người yêu có thể thấy), còn `DATABASE_SCHEMA.md` mục 3.7/5 nói rõ owner-only, không có policy couple-wide   Trung bình   **Đã xử lý 2026-11-17** — chọn owner-only (an toàn hơn, đúng tinh thần CLAUDE.md mục 8 về không lộ địa chỉ nhà); nhãn "Nhà người yêu" hiểu là do chính chủ tự đặt tên cho địa chỉ họ biết, không phải người yêu tự xem được. Chưa hỏi chủ dự án vì không làm giảm tính năng và an toàn hơn — sẽ điều chỉnh nếu chủ dự án muốn người yêu xem được.   M3-001
   BUG-012   Blueprint/docs đặc tả đều dùng Google Maps Platform (Places/Routes API) cho M4/M5, nhưng Google bắt buộc có thẻ thanh toán để bật API — chủ dự án không có thẻ   Nghiêm trọng (thay đổi công nghệ cốt lõi)   **Đã xác nhận 2026-11-18** (qua AskUserQuestion) — đổi nguồn dữ liệu địa điểm (M4) sang OpenStreetMap, dùng **Nominatim** (dịch vụ chính thức OSM Foundation, không cần tài khoản/key). Lưu ý kỹ thuật: ban đầu định dùng Overpass API nhưng các mirror công khai (overpass-api.de, kumi.systems, osm.ch, openstreetmap.fr, nchc.org.tw) đều trả lỗi 406/403 hoặc không kết nối được từ môi trường chạy của Claude — rất có thể do chặn IP datacenter/cloud, nghĩa là Edge Function thật (chạy trên hạ tầng Deno Deploy của Supabase, cũng là IP datacenter) có nguy cơ gặp vấn đề tương tự nếu sau này đổi sang Overpass. Nominatim (nominatim.openstreetmap.org) hoạt động ổn định, đã test thật thành công. Đánh đổi dữ liệu: không có rating/review/giờ mở cửa chuẩn hoá cho mọi địa điểm — hiển thị "không có dữ liệu" thay vì bịa. M5 (Routes API) sẽ cần xác nhận lại tương tự khi tới lúc, vì Google Routes cũng cần billing.   M4-001 trở đi
+  BUG-013   M5: blueprint ngụ ý dùng thư viện bản đồ gốc (native), nhưng `react-native-maps` trên Android bắt buộc Google Maps SDK — gặp lại đúng vấn đề billing của BUG-012 ở cấp project GCP, không chỉ riêng từng API   Nghiêm trọng (thay đổi công nghệ cốt lõi)   **Đã xác nhận 2026-11-26** (qua AskUserQuestion) — dùng WebView + Leaflet.js + tile OpenStreetMap công khai thay vì `react-native-maps`. Lý do chọn WebView thay vì MapLibre (lựa chọn mượt hơn nhưng cần custom dev client): giữ được quy trình Expo Go hiện tại, không bắt chủ dự án học quy trình build mới.   M5-001, M5-002
 
 ## 11. Kết quả kiểm tra gần nhất
 
@@ -857,15 +885,16 @@ Ghi các quyết định quan trọng để Claude ở phiên sau không tự th
 
 Claude luôn cập nhật tối đa 3 việc tiếp theo theo thứ tự ưu tiên:
 
-1.  **Milestone 5 — Bản đồ và thời gian di chuyển**: bắt đầu với M5-001
-    (chọn thư viện bản đồ tương thích Expo, dùng OpenStreetMap tile —
-    không cần Google Maps SDK) và M5-002 (hiển thị bản đồ/marker). **Lưu
-    ý trước**: M5-003/M5-004 (tính thời gian/khoảng cách di chuyển) theo
-    kế hoạch gốc dùng Google Routes API — sẽ gặp lại đúng vấn đề của M4
-    (Google bắt buộc thẻ thanh toán, chủ dự án không có thẻ). Claude sẽ
-    tìm giải pháp thay thế (ví dụ OSRM — Open Source Routing Machine,
-    miễn phí) và hỏi xác nhận trước khi đổi, giống cách đã làm ở M4.
-2.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
+1.  **Chủ dự án tự mở app trên điện thoại thật**, vào một địa điểm bất kỳ
+    ở tab Khám phá để xác nhận bản đồ (WebView + Leaflet) hiển thị đúng,
+    tải được tile và marker (M5-001/002 — Claude chưa kiểm tra được trên
+    thiết bị thật).
+2.  **M5-003 trở đi (tính thời gian di chuyển)**: theo kế hoạch gốc dùng
+    Google Routes API — dự kiến gặp lại đúng vấn đề billing của M4.
+    Claude sẽ tìm giải pháp thay thế miễn phí (ví dụ OSRM — Open Source
+    Routing Machine) và hỏi xác nhận trước khi đổi, giống cách đã làm ở
+    M4/M5-001.
+3.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
     thật khi có đủ thiết bị. Không chặn tiến độ các milestone khác.
 3.  Lưu ý: Supabase free tier tự tạm dừng project sau một thời gian
     không hoạt động — nếu lần sau quay lại thấy lỗi kết nối, kiểm tra

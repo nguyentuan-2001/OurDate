@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { Button, Card, Screen, Text } from '@/components/ui';
+import { LeafletMap } from '@/components/map/LeafletMap';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useCouple } from '@/features/couple/CoupleProvider';
 import type { PlaceResult } from '@/features/places/placesSearch';
@@ -83,6 +84,8 @@ export default function PlaceDetailScreen() {
             />
           </Pressable>
         </View>
+
+        <LeafletMap markers={[{ latitude: place.latitude, longitude: place.longitude, title: place.name }]} />
 
         <Card style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
