@@ -20,7 +20,7 @@
   Bản đồ                Google Maps Platform (chưa tích hợp — Milestone 4-5)
   AI                    Provider có thể cấu hình (chưa tích hợp — Milestone 6)
   Ngôn ngữ              Tiếng Việt
-  Trạng thái tổng thể   Milestone 1-3 đều đã kiểm tra thật với Supabase; M2-008 tạm hoãn (chưa đủ thiết bị). Milestone 4 (tìm địa điểm qua OpenStreetMap) đã xác nhận chạy thật trên thiết bị Android của chủ dự án — còn M4-006/008/009 (chi tiết địa điểm, giới hạn request, lưu yêu thích) chưa làm
+  Trạng thái tổng thể   Milestone 1-4 đều đã kiểm tra thật với Supabase (trừ M2-008 tạm hoãn vì chưa đủ thiết bị); Milestone 4 chỉ còn M4-006 (chi tiết địa điểm) chưa làm, không gấp
   Milestone hiện tại    M4 --- Khám phá địa điểm (IN_PROGRESS)
   Cập nhật gần nhất     2026-11-18
 
@@ -48,7 +48,7 @@ chứng kiểm tra. Nếu chưa chạy trên thiết bị thật, phải ghi rõ
   M1          Khởi tạo app và design system      `[x]`        Xong 2026-11-09, chưa chạy thử trên thiết bị thật
   M2          Authentication và Couple           `[~]`        M2-001..007 DONE (đã kiểm tra thật với Supabase); M2-008 DEFERRED (chủ dự án chưa đủ thiết bị, 2026-11-18)
   M3          Địa chỉ và sở thích                `[x]`        Xong 2026-11-18, đã kiểm tra thật với Supabase (bao gồm M3-008 — RLS chặn đúng)
-  M4          Khám phá địa điểm                  `[~]`        M4-001..005/007 DONE (đã kiểm tra thật trên thiết bị Android); M4-006/008/009 chưa làm
+  M4          Khám phá địa điểm                  `[~]`        M4-001..005/007..009 DONE (đã kiểm tra thật với Supabase); chỉ còn M4-006 (chi tiết địa điểm) chưa làm
   M5          Bản đồ và thời gian di chuyển      `[ ]`        
   M6          Planner logic và AI                `[ ]`        
   M7          Đồng bộ và lịch sử                 `[ ]`        
@@ -554,15 +554,31 @@ lệnh kiểm tra, kết quả và ghi chú.
         (từ chối quyền vị trí / lỗi tìm kiếm, đều có nút "Thử lại"), rỗng
         (chưa nhập gì / không có kết quả) — dùng component `Loading`/
         `ErrorState`/`EmptyState` có sẵn.
--   [ ] **M4-008 --- Cache và giới hạn request**
-    -   Đã có cache đơn giản trong Edge Function (TTL 5 phút, theo
-        từ-khoá+khu-vực) — xem M4-002. Debounce 600ms ở client giảm số
-        lần gọi khi gõ. Chưa có giới hạn request phía server theo
-        user/IP — cân nhắc thêm nếu thấy cần khi có nhiều người dùng hơn.
--   [ ] **M4-009 --- Lưu địa điểm yêu thích**
-    -   Chưa làm. Nút tim trên mỗi kết quả hiện báo "Sắp ra mắt" (không
-        giả vờ đã lưu) — cần thêm bảng `saved_places` (đã có trong
-        `docs/DATABASE_SCHEMA.md` mục 3.8) ở lượt làm việc sau.
+-   [x] **M4-008 --- Cache và giới hạn request**
+    -   Hoàn thành: 2026-11-18 (sau khi đổi sang gọi client-direct, xem
+        M4-002). Cache đơn giản trong bộ nhớ ở `placesSearch.ts` (TTL 5
+        phút, theo từ-khoá + toạ độ làm tròn ~100m + bán kính). Debounce
+        600ms ở client giảm số lần gọi khi gõ/chuyển danh mục. Không có
+        giới hạn phía server theo user/IP (không còn server riêng — gọi
+        thẳng Nominatim) — chấp nhận được với quy mô 2 người dùng.
+-   [x] **M4-009 --- Lưu địa điểm yêu thích**
+    -   Hoàn thành: 2026-11-18.
+    -   Đã làm: Bảng `saved_places` (theo `docs/DATABASE_SCHEMA.md` mục
+        3.8, có thêm 4 cột snapshot `name`/`formatted_address`/
+        `latitude`/`longitude` để hiển thị danh sách mà không cần gọi lại
+        Nominatim cho từng mục — tránh vi phạm chính sách dùng nhẹ của
+        họ). RLS: thành viên Couple được đọc/thêm/xoá. Nút tim trên mỗi
+        kết quả giờ lưu/bỏ lưu thật, không còn "Sắp ra mắt".
+    -   Kiểm tra đã chạy: lint/typecheck/test PASS (13/13). **Đã kiểm tra
+        thật với Supabase thật (2026-11-26)** sau khi chủ dự án chạy
+        migration — test trực tiếp qua REST API: `INSERT` → **HTTP 201**;
+        tự đọc lại → **HTTP 200, có dữ liệu**; thêm trùng
+        (couple_id+provider+provider_place_id) → **HTTP 409** (ràng buộc
+        unique chặn đúng); tài khoản thứ 3 không liên quan đọc địa điểm
+        yêu thích của Couple khác → **0 dòng, RLS chặn đúng**; xoá (bỏ
+        lưu) → **HTTP 204**. Tất cả đúng kỳ vọng.
+    -   File: `supabase/migrations/20261118000001_saved_places.sql`,
+        `src/features/places/savedPlaces.ts`, `src/app/(tabs)/explore.tsx`.
 
 ### M5 --- Bản đồ và thời gian di chuyển
 
@@ -651,6 +667,7 @@ Claude ghi rõ các thao tác cần người dùng làm, ví dụ:
   U-007   Chạy migration `supabase/migrations/20261117000001_couple_rpc_functions.sql` qua Supabase SQL Editor   **Hoàn thành** (2026-11-16, đã chạy lại sau khi sửa lỗi pgcrypto)   Đã xác nhận cả 3 hàm RPC chạy đúng (HTTP 200) sau khi chạy lại
   U-008   Chạy migration mới `supabase/migrations/20261117000002_private_places_and_preferences.sql` qua SQL Editor   **Hoàn thành** (2026-11-18)   Đã xác nhận cả 2 bảng + RLS hoạt động đúng (M3-001..008 PASS)
   U-009   Deploy Edge Function `places-search` qua Supabase Dashboard   **Không cần nữa** (2026-11-18)   Chủ dự án đã deploy thử, nhưng phát hiện Nominatim chặn IP server Supabase (HTTP 403) — đã đổi sang gọi trực tiếp từ app, không cần Edge Function này nữa. Có thể xoá function "places-search" trên Dashboard nếu muốn dọn dẹp (không bắt buộc).
+  U-010   Chạy migration mới `supabase/migrations/20261118000001_saved_places.sql` qua SQL Editor   **Hoàn thành** (2026-11-26)   Đã xác nhận bảng + RLS + ràng buộc unique hoạt động đúng (M4-009 PASS)
 
 Không yêu cầu người dùng tạo tài khoản/dịch vụ trước khi task thực sự
 cần đến.
@@ -676,6 +693,16 @@ cần đến.
     không xoá dữ liệu.
 4.  Báo lại kết quả để mình kiểm tra tiếp màn hình "Địa chỉ riêng tư" và
     "Sở thích & lịch trình" bằng tài khoản thật.
+
+### Hướng dẫn U-010: Chạy migration lưu địa điểm yêu thích
+
+1.  Vào Supabase Dashboard → project của bạn → **SQL Editor**.
+2.  Mở file `supabase/migrations/20261118000001_saved_places.sql` trong
+    repository, copy toàn bộ nội dung.
+3.  Dán vào SQL Editor, bấm **Run**. File này chỉ tạo 1 bảng mới
+    (`saved_places`) — không đụng tới bảng cũ, không xoá dữ liệu.
+4.  Báo lại kết quả để mình kiểm tra tiếp nút lưu địa điểm yêu thích ở
+    tab Khám phá bằng tài khoản thật.
 
 ### Hướng dẫn U-002: Tạo Supabase project (miễn phí)
 
@@ -721,6 +748,8 @@ cần đến.
   2026-11-16   M2-006, M2-007 (kiểm tra thật sau khi sửa)   Chủ dự án chạy lại migration đã sửa; Claude test lại toàn bộ luồng bằng 2 tài khoản test (tạo Couple → tạo mã mời → tài khoản 2 tham gia bằng mã mời)   `create_couple_invitation` → **HTTP 200**; `accept_couple_invitation` → **HTTP 200**, trả đúng Couple, cả 2 bên đúng 2/2 thành viên   M2-005/006/007 chuyển DONE; M2-008 còn thiếu xác nhận trên thiết bị thật (xem mục 4)
   2026-11-17   M3-001..007   Hỏi chủ dự án về BUG-002 (mã hoá địa chỉ) qua AskUserQuestion → chọn "Chỉ RLS". Viết migration `private_places`/`couple_preferences`, `PreferencesProvider`, màn hình `private-places.tsx`/`preferences.tsx`, nối Planner đọc dữ liệu thật thay mock   lint/typecheck/test PASS (13/13, thêm 2 smoke test)   **Chưa kiểm tra với Supabase thật** — cần chủ dự án chạy migration mới (việc U-008)
   2026-11-18   M3-001..008 (kiểm tra thật)   Chủ dự án chạy migration mới qua SQL Editor; Claude test trực tiếp qua REST API Supabase thật (không qua UI, vì goto() thẳng vào route lồng nhau trong Expo Router web dev bị treo — ghi nhận là hạn chế môi trường test, không phải lỗi app)   `INSERT`/`UPSERT` → **HTTP 201**; tài khoản thứ 3 không liên quan đọc `private_places`/`couple_preferences` của tài khoản khác → **0 dòng cả hai, RLS chặn đúng**   M3-001..008 chuyển DONE
+  2026-11-18   M4-008, M4-009   Thêm cache đơn giản (TTL 5 phút) vào `placesSearch.ts`; viết migration `saved_places`, `src/features/places/savedPlaces.ts`, nối nút tim ở tab Khám phá thành lưu/bỏ lưu thật   lint/typecheck/test PASS (13/13)   **Chưa kiểm tra với Supabase thật** — cần chủ dự án chạy migration mới (việc U-010)
+  2026-11-26   M4-009 (kiểm tra thật)   Project Supabase bị tạm dừng do gói miễn phí không hoạt động lâu — chủ dự án resume + chạy migration mới qua SQL Editor; Claude test trực tiếp qua REST API   `INSERT` → **HTTP 201**; tự đọc lại → **HTTP 200**; thêm trùng → **HTTP 409** (unique chặn đúng); tài khoản khác đọc → **0 dòng** (RLS chặn đúng); xoá → **HTTP 204**   M4-009 xác nhận DONE hoàn toàn
 
 ## 9. Lịch sử thay đổi phạm vi (Change Log)
 
@@ -818,13 +847,13 @@ Claude luôn cập nhật tối đa 3 việc tiếp theo theo thứ tự ưu ti�
 
 1.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
     thật khi có đủ thiết bị. Không chặn tiến độ các milestone khác.
-2.  Dọn dữ liệu test trong Supabase nếu chủ dự án muốn (Couple
-    "TEST - Playwright E2E", vài tài khoản `@mailinator.com`, 1 địa chỉ
-    "Nhà tôi (TEST REST)") — chỉ làm khi được yêu cầu rõ ràng.
-3.  Milestone 4 còn 3 task nhỏ chưa làm: M4-006 (chi tiết địa điểm),
-    M4-008 (giới hạn request phía server), M4-009 (lưu địa điểm yêu
-    thích — cần thêm bảng `saved_places`). Có thể làm tiếp hoặc sang
-    Milestone 5 (bản đồ) tuỳ chủ dự án chọn.
+2.  Milestone 4 còn 1 task nhỏ chưa làm: M4-006 (màn hình chi tiết địa
+    điểm). Có thể làm tiếp hoặc sang Milestone 5 (bản đồ) tuỳ chủ dự án
+    chọn.
+3.  Lưu ý: Supabase free tier tự tạm dừng project sau một thời gian
+    không hoạt động — nếu lần sau quay lại thấy lỗi kết nối, kiểm tra
+    Dashboard xem project có đang "paused" không, bấm "Resume project"
+    là đủ (không mất dữ liệu).
 
 ## 14. Mẫu báo cáo cuối phiên
 

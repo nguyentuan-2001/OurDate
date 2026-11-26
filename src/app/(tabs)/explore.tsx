@@ -4,8 +4,11 @@ import { Alert, FlatList, Pressable, View } from 'react-native';
 
 import { Card, EmptyState, ErrorState, Input, Loading, Screen, Text } from '@/components/ui';
 import { exploreCategoryOptions } from '@/constants/mock-data';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useCouple } from '@/features/couple/CoupleProvider';
 import { usePreferences } from '@/features/preferences/PreferencesProvider';
 import { searchPlaces, type PlaceResult } from '@/features/places/placesSearch';
+import { listSavedPlaceIds, savePlace, unsavePlace } from '@/features/places/savedPlaces';
 import { useCurrentLocation } from '@/features/places/useCurrentLocation';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -23,6 +26,8 @@ const SEARCH_DEBOUNCE_MS = 600;
 export default function ExploreScreen() {
   const { colors, spacing, radius } = useTheme();
   const { preferences } = usePreferences();
+  const { couple } = useCouple();
+  const { session } = useAuth();
   const location = useCurrentLocation();
 
   const [query, setQuery] = useState('');
@@ -30,7 +35,14 @@ export default function ExploreScreen() {
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [searchError, setSearchError] = useState<string | undefined>();
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [savingId, setSavingId] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!couple) return;
+    listSavedPlaceIds(couple.id).then(setSavedIds);
+  }, [couple]);
 
   const runSearch = useCallback(async () => {
     if (location.status !== 'granted' || location.latitude === null || location.longitude === null) {
@@ -69,8 +81,24 @@ export default function ExploreScreen() {
     };
   }, [runSearch]);
 
-  function toggleFavorite() {
-    Alert.alert('Sắp ra mắt', 'Tính năng lưu địa điểm yêu thích sẽ có ở bản cập nhật tiếp theo.');
+  async function toggleFavorite(place: PlaceResult) {
+    if (!couple || !session) return;
+    setSavingId(place.placeId);
+    const alreadySaved = savedIds.has(place.placeId);
+    const result = alreadySaved
+      ? await unsavePlace(couple.id, place.placeId)
+      : await savePlace(couple.id, session.user.id, place);
+    setSavingId(null);
+    if (result.error) {
+      Alert.alert('Lỗi', result.error);
+      return;
+    }
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      if (alreadySaved) next.delete(place.placeId);
+      else next.add(place.placeId);
+      return next;
+    });
   }
 
   return (
@@ -180,8 +208,17 @@ export default function ExploreScreen() {
                     </Text>
                   ) : null}
                 </View>
-                <Pressable onPress={toggleFavorite} hitSlop={8} style={{ paddingTop: 2 }}>
-                  <Ionicons name="heart-outline" size={18} color={colors.textSecondary} />
+                <Pressable
+                  onPress={() => toggleFavorite(item)}
+                  disabled={savingId === item.placeId}
+                  hitSlop={8}
+                  style={{ paddingTop: 2 }}
+                >
+                  <Ionicons
+                    name={savedIds.has(item.placeId) ? 'heart' : 'heart-outline'}
+                    size={18}
+                    color={savedIds.has(item.placeId) ? colors.primary : colors.textSecondary}
+                  />
                 </Pressable>
               </Card>
             )}

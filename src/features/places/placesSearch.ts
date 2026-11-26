@@ -25,6 +25,13 @@ const MAX_RADIUS_M = 20000;
 const MAX_QUERY_LENGTH = 100;
 const MAX_RESULTS = 20;
 
+// M4-008: cache rất đơn giản trong bộ nhớ (mất khi đóng app) — giảm số lần
+// gọi Nominatim lặp lại khi người dùng bật/tắt qua lại cùng một danh mục
+// hoặc debounce bắn lại với input không đổi. Toạ độ làm tròn ~100m để các
+// lần tìm cùng khu vực dùng chung cache.
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const searchCache = new Map<string, { expiresAt: number; items: PlaceResult[] }>();
+
 export type PlaceResult = {
   provider: 'openstreetmap';
   placeId: string;
@@ -100,6 +107,12 @@ export async function searchPlaces(params: SearchParams): Promise<{ items?: Plac
     return { error: validationError ?? 'Yêu cầu tìm kiếm không hợp lệ.' };
   }
 
+  const cacheKey = `${searchTerm.toLowerCase()}|${params.latitude.toFixed(3)}|${params.longitude.toFixed(3)}|${params.radiusM}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { items: cached.items };
+  }
+
   const viewbox = computeViewbox(params.latitude, params.longitude, params.radiusM);
   const url = new URL(NOMINATIM_BASE_URL);
   url.searchParams.set('q', searchTerm);
@@ -123,5 +136,7 @@ export async function searchPlaces(params: SearchParams): Promise<{ items?: Plac
   }
 
   const raw = (await response.json()) as Record<string, unknown>[];
-  return { items: raw.map(normalizePlace) };
+  const items = raw.map(normalizePlace);
+  searchCache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });
+  return { items };
 }
