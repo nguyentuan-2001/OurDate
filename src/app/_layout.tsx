@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { CoupleProvider, useCouple } from '@/features/couple/CoupleProvider';
+import { CurrentLocationProvider } from '@/features/places/useCurrentLocation';
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider';
 import { useTheme } from '@/hooks/use-theme';
 import { getNavigationTheme } from '@/theme';
@@ -33,7 +34,7 @@ function RootNavigator() {
     return null;
   }
 
-  return (
+  const navigator = (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!session && !!couple}>
         <Stack.Screen name="(tabs)" />
@@ -51,6 +52,13 @@ function RootNavigator() {
       </Stack.Protected>
     </Stack>
   );
+
+  // Chỉ xin quyền vị trí/GPS khi đã đăng nhập + đã ghép Couple (tránh hỏi
+  // quyền vị trí quá sớm lúc còn ở màn đăng nhập/onboarding).
+  if (session && couple) {
+    return <CurrentLocationProvider>{navigator}</CurrentLocationProvider>;
+  }
+  return navigator;
 }
 
 export default function RootLayout() {

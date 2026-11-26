@@ -17,12 +17,12 @@
   Nền tảng              Android + iOS (Expo Go)
   Framework             Expo SDK 58 + React Native 0.88 + TypeScript 6 (strict)
   Backend               Supabase (project thật, 4 bảng core đã tạo + RLS đã bật, xác minh qua SQL Editor 2026-11-11)
-  Bản đồ                Google Maps Platform (chưa tích hợp — Milestone 4-5)
+  Bản đồ                OpenStreetMap (WebView + Leaflet.js) + OSRM cho thời gian di chuyển — đổi từ Google Maps Platform do không có thẻ thanh toán (BUG-012)
   AI                    Provider có thể cấu hình (chưa tích hợp — Milestone 6)
   Ngôn ngữ              Tiếng Việt
-  Trạng thái tổng thể   Milestone 1-4 đã DONE và kiểm tra thật với Supabase (trừ M2-008 tạm hoãn). Milestone 5: bản đồ (M5-001/002/008) đã DONE và xác nhận trên thiết bị thật; phần tính thời gian di chuyển (M5-003 trở đi) chưa bắt đầu, dự kiến gặp lại vấn đề billing của Google Routes API
+  Trạng thái tổng thể   Milestone 1-4 đã DONE và kiểm tra thật với Supabase (trừ M2-008 tạm hoãn). Milestone 5: bản đồ và khoảng cách/thời gian di chuyển (M5-001/002/003/005/007/008/009) đã DONE; M5-004 DEFERRED (không còn cần server-side endpoint), M5-006 (vẽ tuyến đường lên bản đồ) DEFERRED, chưa kiểm tra số liệu khoảng cách trên thiết bị thật
   Milestone hiện tại    M5 --- Bản đồ và thời gian di chuyển (IN_PROGRESS)
-  Cập nhật gần nhất     2026-11-18
+  Cập nhật gần nhất     2026-11-26
 
 > Claude phải thay các giá trị "chưa xác minh" sau khi kiểm tra
 > repository thực tế. Không tự suy đoán trạng thái.
@@ -49,7 +49,7 @@ chứng kiểm tra. Nếu chưa chạy trên thiết bị thật, phải ghi rõ
   M2          Authentication và Couple           `[~]`        M2-001..007 DONE (đã kiểm tra thật với Supabase); M2-008 DEFERRED (chủ dự án chưa đủ thiết bị, 2026-11-18)
   M3          Địa chỉ và sở thích                `[x]`        Xong 2026-11-18, đã kiểm tra thật với Supabase (bao gồm M3-008 — RLS chặn đúng)
   M4          Khám phá địa điểm                  `[x]`        Xong 2026-11-26, toàn bộ M4-001..009 đã kiểm tra thật với Supabase/thiết bị
-  M5          Bản đồ và thời gian di chuyển      `[~]`        M5-001/002/008 DONE (đã kiểm tra thật trên thiết bị); M5-003..007/009 (thời gian di chuyển) chưa làm
+  M5          Bản đồ và thời gian di chuyển      `[~]`        M5-001/002/003/005/007/008/009 DONE; M5-004 DEFERRED (không cần nữa), M5-006 DEFERRED (chưa vẽ tuyến lên bản đồ); số liệu khoảng cách/thời gian chưa kiểm tra trên thiết bị thật
   M6          Planner logic và AI                `[ ]`        
   M7          Đồng bộ và lịch sử                 `[ ]`        
   M8          Kiểm thử và build                  `[ ]`        
@@ -615,19 +615,74 @@ lệnh kiểm tra, kết quả và ghi chú.
         thiết bị thật (2026-11-26)** — chủ dự án tự mở 1 địa điểm ở tab
         Khám phá, xác nhận bản đồ OpenStreetMap hiển thị đúng. M5-001/002
         chuyển DONE hoàn toàn.
--   [ ] **M5-003 --- Xác minh khả năng hỗ trợ phương tiện của Routes
+-   [x] **M5-003 --- Xác minh khả năng hỗ trợ phương tiện của Routes
     API**
--   [ ] **M5-004 --- Tạo server-side route endpoint**
--   [ ] **M5-005 --- Hiển thị khoảng cách và thời gian**
--   [ ] **M5-006 --- Hiển thị tuyến đường/chặng**
--   [ ] **M5-007 --- Fallback khi API không hỗ trợ hoặc lỗi**
+    -   Hoàn thành: 2026-11-26.
+    -   Trước khi làm: không dùng Google Routes API (BUG-012, cần thẻ
+        thanh toán). Nghiên cứu OSRM (`router.project-osrm.org`) — máy
+        chủ demo công khai, miễn phí, không cần key. Gọi thử thật bằng
+        curl với toạ độ Hà Nội thật, 3 lần với profile `driving`,
+        `walking`, `cycling` — phát hiện **cả 3 trả về y hệt
+        `distance`/`duration`** (máy chủ demo không thực sự tính tuyến
+        riêng cho từng phương tiện, chỉ tính ô tô).
+    -   Đã hỏi chủ dự án qua AskUserQuestion: "Dùng ước tính có ghi chú
+        rõ" (khuyến nghị) vs "Chỉ hỗ trợ ô tô". Chủ dự án chọn **dùng
+        ước tính có ghi chú rõ**.
+-   [-] **M5-004 --- Tạo server-side route endpoint**
+    -   DEFERRED (không còn áp dụng): cùng lý do với Nominatim (M4) —
+        OSRM không cần API key bí mật nên không bắt buộc phải giấu sau
+        server. Gọi **trực tiếp từ app** (`src/features/routes/computeRoute.ts`),
+        không qua Supabase Edge Function. Xem `docs/API_INTEGRATION_SPEC.md`
+        mục 7.
+-   [x] **M5-005 --- Hiển thị khoảng cách và thời gian**
+    -   Hoàn thành: 2026-11-26.
+    -   File: `src/features/routes/computeRoute.ts` (hàm `computeRoute`,
+        gọi OSRM thật, có validate toạ độ + giới hạn khoảng cách tối đa
+        100km cho một buổi hẹn hò), nối vào `src/app/place-detail.tsx`
+        (thẻ "Khoảng cách từ vị trí của bạn", dùng `useCurrentLocation`
+        cùng `usePreferences().transportMode`).
+    -   Xử lý theo phương tiện: `DRIVE` số liệu thật (`isEstimate:
+        false`); `TWO_WHEELER`/`WALK` ước tính có `note` giải thích rõ;
+        `TRANSIT` báo lỗi rõ ràng, không bịa số liệu.
+    -   UI có đủ trạng thái: đang xác định vị trí, từ chối quyền vị trí
+        (có nút "Thử lại"), đang tính khoảng cách, lỗi, và kết quả.
+    -   Kiểm tra đã chạy: script Node độc lập gọi OSRM thật cho cả 4
+        phương tiện + 2 trường hợp lỗi (toạ độ không hợp lệ, quá xa) —
+        tất cả đúng như kỳ vọng. `npx tsc --noEmit` PASS, `npx expo
+        lint` PASS (0 lỗi), `npm test` PASS (14/14).
+    -   **Kiểm tra thật trên thiết bị (2026-11-26)**: chủ dự án mở app
+        thật, báo khoảng cách/thời gian hiển thị đúng nhưng "hơi lâu".
+        Xác định nguyên nhân (BUG-015): `useCurrentLocation()` xin GPS
+        lại từ đầu mỗi lần mở màn hình mới, dù Khám phá vừa lấy xong vài
+        giây trước. Đã sửa bằng `CurrentLocationProvider` dùng chung một
+        lần cho cả phiên — xem mục 10 BUG-015.
+    -   **Xác nhận lại sau khi sửa (2026-11-26)**: chủ dự án mở lại app
+        thật, xác nhận hiển thị nhanh hơn ("được rồi"). M5-005 và BUG-015
+        đóng hoàn toàn.
+-   [-] **M5-006 --- Hiển thị tuyến đường/chặng**
+    -   DEFERRED: mới hiển thị khoảng cách + thời gian dạng chữ, chưa vẽ
+        đường đi (polyline) lên bản đồ `LeafletMap`. Không nằm trong
+        phạm vi tối thiểu cần để có số liệu thật; có thể làm sau nếu chủ
+        dự án muốn.
+-   [x] **M5-007 --- Fallback khi API không hỗ trợ hoặc lỗi**
+    -   Hoàn thành: 2026-11-26 (làm chung với M5-005).
+    -   Mất kết nối/máy chủ lỗi: thông báo "Nguồn dữ liệu tuyến đường
+        đang gặp sự cố, vui lòng thử lại sau." Không tìm được tuyến:
+        thông báo riêng. `TRANSIT`: thông báo rõ "Chưa hỗ trợ... Hãy thử
+        Ô tô hoặc Xe máy", không âm thầm đổi phương tiện hay bịa số
+        liệu.
 -   [x] **M5-008 --- Nút mở Google Maps**
     -   Hoàn thành: 2026-11-26 (thực ra đã làm từ M4-006, nay ghi nhận
         lại đúng chỗ theo spec M5). Nút "Mở trong Google Maps" ở
         `place-detail.tsx` dùng link chuẩn `google.com/maps/search`,
         không cần API key, mở app Google Maps thật hoặc trình duyệt nếu
         chưa cài.
--   [ ] **M5-009 --- Cache route phù hợp và kiểm soát quota**
+-   [x] **M5-009 --- Cache route phù hợp và kiểm soát quota**
+    -   Hoàn thành: 2026-11-26 (làm chung với M5-005).
+    -   Cache trong bộ nhớ (TTL 10 phút), khoá theo toạ độ làm tròn
+        3 chữ số thập phân + phương tiện di chuyển — tránh gọi lặp lại
+        máy chủ demo OSRM (chỉ dành cho test nhẹ) khi người dùng mở lại
+        cùng một địa điểm.
 
 ### M6 --- Planner logic và AI
 
@@ -789,6 +844,10 @@ cần đến.
   2026-11-26   M4-006   Viết `src/app/place-detail.tsx` (địa chỉ, giờ mở cửa, số điện thoại bấm gọi, lưu yêu thích, mở Google Maps), nối từ tab Khám phá   lint/typecheck/test PASS (14/14, thêm 1 smoke test)   Milestone 4 hoàn tất toàn bộ (M4-001..009)
   2026-11-26   M5-001, M5-002   Hỏi chủ dự án về `react-native-maps` cần Google Maps SDK trên Android (BUG-013) → chọn WebView + Leaflet. Viết `src/components/map/LeafletMap.tsx`, nối vào `place-detail.tsx`, cài `react-native-webview`   lint/typecheck/test PASS (14/14, thêm mock `react-native-webview`)   **Chưa kiểm tra trên thiết bị thật** — cần chủ dự án tự mở app xem bản đồ có hiển thị đúng không
   2026-11-26   M5-001, M5-002 (xác nhận thật)   Chủ dự án tự mở 1 địa điểm ở tab Khám phá trên điện thoại thật qua tunnel ngrok   **PASS — bản đồ OpenStreetMap hiển thị đúng**   M5-001/002 chuyển DONE hoàn toàn
+  2026-11-26   M5-003   Nghiên cứu thay thế Google Routes API (BUG-012). Gọi thử thật OSRM (`router.project-osrm.org`) bằng curl, 3 profile `driving`/`walking`/`cycling` cùng 1 cặp toạ độ → phát hiện cả 3 trả về y hệt số liệu (máy chủ demo không tính tuyến riêng cho từng phương tiện). Hỏi chủ dự án qua AskUserQuestion → chọn "Dùng ước tính có ghi chú rõ"   Xác minh bằng gọi API thật, không chỉ đọc tài liệu   Quyết định ghi ở mục 12
+  2026-11-26   M5-004   Xác định không cần server-side route endpoint nữa — OSRM không cần API key bí mật, cùng lý do với Nominatim (M4)   Không áp dụng (quyết định kiến trúc)   Chuyển DEFERRED
+  2026-11-26   M5-005, M5-007, M5-009   Viết `src/features/routes/computeRoute.ts` (gọi OSRM thật, DRIVE số liệu thật, TWO_WHEELER/WALK ước tính có ghi chú, TRANSIT báo lỗi rõ, cache 10 phút), nối vào `place-detail.tsx` (thẻ khoảng cách, đủ trạng thái loading/denied/error/success)   Script Node gọi OSRM thật cho cả 4 phương tiện + 2 ca lỗi — đúng kỳ vọng; `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14)   **Chưa kiểm tra trên thiết bị thật** — cần chủ dự án tự mở 1 địa điểm xem số liệu khoảng cách
+  2026-11-26   M5-005 (kiểm tra thật trên thiết bị + sửa lỗi, BUG-015)   Chủ dự án mở thật trên điện thoại: khoảng cách/thời gian hiện ra nhưng mất một lúc. Hỏi lại để xác định rõ nguyên nhân (giá trị sai hay chỉ chậm hiển thị) → xác định là chậm hiển thị do xin GPS lại từ đầu mỗi lần mở màn hình mới. Sửa bằng cách gộp `useCurrentLocation` thành `CurrentLocationProvider` dùng chung 1 lần cho cả phiên, đổi tên file `.ts` → `.tsx` (cần JSX)   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14, cập nhật `withProviders` trong smoke test)   Chủ dự án xác nhận lại trên thiết bị thật — nhanh hơn ("được rồi"). M5-005/BUG-015 đóng hoàn toàn
 
 ## 9. Lịch sử thay đổi phạm vi (Change Log)
 
@@ -818,6 +877,8 @@ cần đến.
   BUG-011   `private_places`: blueprint mục 7.5 gợi ý cột `couple_id` + nhãn ví dụ "Nhà người yêu" (ngụ ý người yêu có thể thấy), còn `DATABASE_SCHEMA.md` mục 3.7/5 nói rõ owner-only, không có policy couple-wide   Trung bình   **Đã xử lý 2026-11-17** — chọn owner-only (an toàn hơn, đúng tinh thần CLAUDE.md mục 8 về không lộ địa chỉ nhà); nhãn "Nhà người yêu" hiểu là do chính chủ tự đặt tên cho địa chỉ họ biết, không phải người yêu tự xem được. Chưa hỏi chủ dự án vì không làm giảm tính năng và an toàn hơn — sẽ điều chỉnh nếu chủ dự án muốn người yêu xem được.   M3-001
   BUG-012   Blueprint/docs đặc tả đều dùng Google Maps Platform (Places/Routes API) cho M4/M5, nhưng Google bắt buộc có thẻ thanh toán để bật API — chủ dự án không có thẻ   Nghiêm trọng (thay đổi công nghệ cốt lõi)   **Đã xác nhận 2026-11-18** (qua AskUserQuestion) — đổi nguồn dữ liệu địa điểm (M4) sang OpenStreetMap, dùng **Nominatim** (dịch vụ chính thức OSM Foundation, không cần tài khoản/key). Lưu ý kỹ thuật: ban đầu định dùng Overpass API nhưng các mirror công khai (overpass-api.de, kumi.systems, osm.ch, openstreetmap.fr, nchc.org.tw) đều trả lỗi 406/403 hoặc không kết nối được từ môi trường chạy của Claude — rất có thể do chặn IP datacenter/cloud, nghĩa là Edge Function thật (chạy trên hạ tầng Deno Deploy của Supabase, cũng là IP datacenter) có nguy cơ gặp vấn đề tương tự nếu sau này đổi sang Overpass. Nominatim (nominatim.openstreetmap.org) hoạt động ổn định, đã test thật thành công. Đánh đổi dữ liệu: không có rating/review/giờ mở cửa chuẩn hoá cho mọi địa điểm — hiển thị "không có dữ liệu" thay vì bịa. M5 (Routes API) sẽ cần xác nhận lại tương tự khi tới lúc, vì Google Routes cũng cần billing.   M4-001 trở đi
   BUG-013   M5: blueprint ngụ ý dùng thư viện bản đồ gốc (native), nhưng `react-native-maps` trên Android bắt buộc Google Maps SDK — gặp lại đúng vấn đề billing của BUG-012 ở cấp project GCP, không chỉ riêng từng API   Nghiêm trọng (thay đổi công nghệ cốt lõi)   **Đã xác nhận 2026-11-26** (qua AskUserQuestion) — dùng WebView + Leaflet.js + tile OpenStreetMap công khai thay vì `react-native-maps`. Lý do chọn WebView thay vì MapLibre (lựa chọn mượt hơn nhưng cần custom dev client): giữ được quy trình Expo Go hiện tại, không bắt chủ dự án học quy trình build mới.   M5-001, M5-002
+  BUG-014   M5: Google Routes API (kế hoạch gốc cho thời gian di chuyển) cũng cần billing như BUG-012. Thay bằng OSRM (máy chủ demo công khai) nhưng máy chủ này chỉ thực sự tính tuyến cho ô tô — gọi thử thật bằng curl với 3 profile `driving`/`walking`/`cycling` cùng toạ độ đều trả về y hệt `distance`/`duration`   Trung bình (giới hạn dữ liệu, không phải lỗi app)   **Đã xác nhận 2026-11-26** (qua AskUserQuestion) — dùng số liệu tuyến ô tô làm ƯỚC TÍNH cho xe máy/đi bộ, có `isEstimate: true` + `note` giải thích rõ trong UI; không bịa số liệu rẽ tuyến riêng. Phương tiện công cộng (TRANSIT) báo lỗi rõ ràng, không hỗ trợ.   M5-003, M5-005, M5-007
+  BUG-015   Chủ dự án báo (test thật trên điện thoại): mở một địa điểm ở tab Khám phá, cả khoảng cách lẫn thời gian di chuyển đều mất một lúc mới hiển thị ở màn chi tiết   Trung bình   **Đã xác nhận, sửa và kiểm tra lại thật 2026-11-26** — nguyên nhân thật: `useCurrentLocation()` được gọi độc lập ở cả `explore.tsx` và `place-detail.tsx`, mỗi lần một màn hình mới mount lại tự xin GPS từ đầu (dù Khám phá vừa lấy xong vài giây trước) — việc lấy GPS thật (`getCurrentPositionAsync`) luôn mất vài giây, không phải lỗi logic tính toán. Đã sửa: chuyển `useCurrentLocation` thành `CurrentLocationProvider` dùng chung (Context), chỉ xin GPS **một lần** cho cả phiên dùng app (sau khi đăng nhập + ghép Couple), các màn hình sau đó dùng lại vị trí đã có sẵn thay vì xin lại. Chủ dự án xác nhận lại trên thiết bị thật — nhanh hơn, đóng bug hoàn toàn.   M5-005
 
 ## 11. Kết quả kiểm tra gần nhất
 
@@ -849,6 +910,8 @@ cần đến.
   2026-11-18   `npx expo lint`, `npx tsc --noEmit`, `npm test` (sau khi thêm M4 places search + expo-location)   PASS (13/13)   Loại `supabase/functions/**` khỏi `tsconfig.json` (Deno runtime, không chung type với app); thêm mock `expo-location` vào `jest.setup.js`
   2026-11-18   Sự cố môi trường dev khi chủ dự án mở app trên điện thoại: (1) server Git Bash bị crash `EMFILE: too many open files` (Git Bash/MINGW64 giới hạn 3200 file mở, dự án đã lớn); (2) PowerShell chặn `npm.ps1` theo execution policy mặc định; (3) `expo start --tunnel ngrok` lỗi vì tự cài `@expo/ngrok` kiểu global không được CLI nhận ra   Đã sửa cả 3: (1) khởi động lại server; (2) dùng `npm.cmd`/`npx.cmd` thay vì gọi thẳng `npm`/`npx` trong PowerShell; (3) cài `@expo/ngrok` làm devDependency local thay vì global   Xem mục 12 "Quyết định kỹ thuật" — khuyến nghị chạy `npm run start` bằng PowerShell (qua `npm.cmd`) thay vì Git Bash trên máy chủ dự án
   2026-11-18   M4-004/005 (kiểm tra thật trên thiết bị)   Chủ dự án mở app qua Expo Go trên điện thoại Android thật, xin quyền vị trí, chọn danh mục "Café"   **PASS — hiện đúng địa điểm thật** (AHA Cafe, Trang Cafe, Cafe 15, Cafe Năng... kèm địa chỉ đầy đủ), xác nhận bằng ảnh chụp màn hình thật   M4-004/005 chuyển DONE
+  2026-11-26   Test logic `computeRoute` (script Node độc lập, gọi OSRM thật với toạ độ Hà Nội) — 4 phương tiện + 2 ca lỗi (toạ độ không hợp lệ, quá xa)   PASS — tất cả đúng kỳ vọng (DRIVE số liệu thật, TWO_WHEELER/WALK có `isEstimate: true`, TRANSIT báo lỗi)   Phát hiện thật: OSRM demo server trả cùng số liệu cho cả 3 profile driving/walking/cycling
+  2026-11-26   `npx tsc --noEmit`, `npx expo lint`, `npm test` (sau khi thêm `computeRoute.ts` + nối vào `place-detail.tsx`)   PASS (14/14, 0 lỗi lint)   Sửa 1 cảnh báo lint thật (`@typescript-eslint/array-type`) và 1 lỗi lint thật (`react-hooks/set-state-in-effect`, sửa bằng `queueMicrotask` theo đúng mẫu đã dùng trước đó)
 
 Các loại kiểm tra cần phân biệt: - Lint. - Typecheck. - Unit test. -
 Integration test. - Build. - Chạy trên Android emulator/thiết bị thật. -
@@ -880,22 +943,22 @@ Ghi các quyết định quan trọng để Claude ở phiên sau không tự th
   2026-11-18   M4: 4 danh mục khám phá (Café/Nhà hàng/Chụp ảnh/Vui chơi) map sang từ khoá tìm kiếm tiếng Anh (`cafe`/`restaurant`/`tourist attraction`/`entertainment`) khi gọi Nominatim   Nominatim khớp tag OSM tiếng Anh tốt hơn nhãn tiếng Việt hiển thị cho người dùng; nhãn UI không đổi   `CATEGORY_SEARCH_TERMS` trong `src/app/(tabs)/explore.tsx` — "Chụp ảnh"/"Vui chơi" là suy đoán hợp lý (không có category OSM khớp chính xác), có thể cần tinh chỉnh sau khi thấy kết quả thật
   2026-11-18   M4: gọi Nominatim trực tiếp từ app (client), KHÔNG qua Supabase Edge Function như kế hoạch ban đầu ở `docs/API_INTEGRATION_SPEC.md`   Nominatim trả về HTTP 403 khi gọi từ IP server của Supabase (chặn IP cloud/datacenter) — đã deploy thử và xác nhận lỗi thật, không phải suy đoán   An toàn vì Nominatim không cần secret key; nếu sau này đổi provider cần secret (ví dụ quay lại Google), phải làm lại qua Edge Function
   2026-11-18   Máy chủ dự án: chạy `npm run start`/`npx expo` bằng PowerShell (qua `npm.cmd`/`npx.cmd`), KHÔNG dùng Git Bash làm terminal chạy dev server   Git Bash (MINGW64) trên máy này giới hạn cứng 3200 file mở cùng lúc (`ulimit -n`/`ulimit -Hn` đều 3200, không nâng được) — Metro bundler crash `EMFILE` khi project đủ lớn. PowerShell mặc định chặn file `.ps1` (execution policy) nên phải gọi `.cmd` thẳng thay vì `npm`/`npx` trơn.   Nếu PowerShell cũng gặp EMFILE sau này, cài Watchman (watchman.github.io) là giải pháp triệt để hơn, chưa cần thiết lúc này
+  2026-11-26   `npm run dev` chạy `expo start --tunnel ngrok` (thêm script cố định vào `package.json`)   Chủ dự án yêu cầu để lần sau không phải gõ lại lệnh dài; tunnel ngrok là cách duy nhất quét QR ổn định được xác nhận trên mạng của chủ dự án   Chủ dự án chạy `npm run dev` thay vì `npm start` khi cần quét QR qua điện thoại
+  2026-11-26   M5: dùng OSRM (máy chủ demo công khai `router.project-osrm.org`) thay Google Routes API cho khoảng cách/thời gian di chuyển (BUG-014), gọi trực tiếp từ app như Nominatim (M4), không qua Edge Function   Chủ dự án xác nhận qua AskUserQuestion; OSRM không cần API key bí mật nên không cần giấu sau server   `src/features/routes/computeRoute.ts`; DRIVE là số liệu thật duy nhất, TWO_WHEELER/WALK là ước tính có ghi chú rõ, TRANSIT không hỗ trợ — không tự đổi cách xử lý này nếu chưa có provider mới hỗ trợ đa phương tiện thật
 
 ## 13. Việc tiếp theo
 
 Claude luôn cập nhật tối đa 3 việc tiếp theo theo thứ tự ưu tiên:
 
-1.  **Chủ dự án tự mở app trên điện thoại thật**, vào một địa điểm bất kỳ
-    ở tab Khám phá để xác nhận bản đồ (WebView + Leaflet) hiển thị đúng,
-    tải được tile và marker (M5-001/002 — Claude chưa kiểm tra được trên
-    thiết bị thật).
-2.  **M5-003 trở đi (tính thời gian di chuyển)**: theo kế hoạch gốc dùng
-    Google Routes API — dự kiến gặp lại đúng vấn đề billing của M4.
-    Claude sẽ tìm giải pháp thay thế miễn phí (ví dụ OSRM — Open Source
-    Routing Machine) và hỏi xác nhận trước khi đổi, giống cách đã làm ở
-    M4/M5-001.
-3.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
+1.  **M5-006 (DEFERRED) — vẽ tuyến đường lên bản đồ**: hiện mới hiển thị
+    khoảng cách/thời gian dạng chữ, chưa vẽ polyline lên `LeafletMap`.
+    Có thể làm nếu chủ dự án muốn, không bắt buộc cho MVP.
+2.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
     thật khi có đủ thiết bị. Không chặn tiến độ các milestone khác.
+3.  **Milestone 6 — Planner logic và AI**: milestone tiếp theo sau khi
+    Milestone 5 coi như hoàn tất phần bắt buộc (M5-004/006 DEFERRED có
+    chủ đích, không chặn). Cần chủ dự án xác nhận chọn provider AI trước
+    khi bắt đầu (xem mục 7, 9 CLAUDE.md về chi phí API).
 3.  Lưu ý: Supabase free tier tự tạm dừng project sau một thời gian
     không hoạt động — nếu lần sau quay lại thấy lỗi kết nối, kiểm tra
     Dashboard xem project có đang "paused" không, bấm "Resume project"

@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 type LocationState = {
   latitude: number | null;
@@ -8,7 +8,15 @@ type LocationState = {
   errorMessage?: string;
 };
 
-export function useCurrentLocation() {
+type CurrentLocationContextValue = LocationState & { retry: () => void };
+
+const CurrentLocationContext = createContext<CurrentLocationContextValue | null>(null);
+
+// Dùng Provider (thay vì mỗi màn hình tự gọi expo-location riêng) để chỉ xin
+// vị trí GPS MỘT LẦN cho cả phiên dùng app — tránh mỗi lần mở một màn hình
+// mới (ví dụ từ Khám phá sang Chi tiết địa điểm) lại phải đợi lấy GPS lại từ
+// đầu, gây cảm giác chậm dù vị trí vừa lấy xong vài giây trước.
+export function CurrentLocationProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LocationState>({ latitude: null, longitude: null, status: 'loading' });
 
   const requestLocation = useCallback(async () => {
@@ -46,5 +54,17 @@ export function useCurrentLocation() {
     });
   }, [requestLocation]);
 
-  return { ...state, retry: requestLocation };
+  return (
+    <CurrentLocationContext.Provider value={{ ...state, retry: requestLocation }}>
+      {children}
+    </CurrentLocationContext.Provider>
+  );
+}
+
+export function useCurrentLocation() {
+  const ctx = useContext(CurrentLocationContext);
+  if (!ctx) {
+    throw new Error('useCurrentLocation phải được dùng bên trong CurrentLocationProvider');
+  }
+  return ctx;
 }

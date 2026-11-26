@@ -134,15 +134,21 @@ Rate limit endpoint. Token không được đưa vào analytics/log.
 
 ## 6. Google Places API
 
-> **Cập nhật 2026-11-18**: Đã đổi nguồn dữ liệu thật sang **OpenStreetMap
-> (Nominatim)** thay vì Google Places — chủ dự án không có thẻ thanh toán
-> để bật billing Google Cloud (xác nhận qua AskUserQuestion, xem
-> `PROGRESS.md` mục 10 BUG-012 và mục 12). Schema request/response nội bộ
-> bên dưới vẫn giữ nguyên hình dạng để tối thiểu thay đổi, nhưng
-> `provider` trả về `"openstreetmap"` và các trường `rating`/
-> `user_ratings_total`/`price_level`/`business_status` luôn là `null` (OSM
-> không có dữ liệu này). Implementation thật ở
-> `supabase/functions/places-search/index.ts`.
+> **Cập nhật 2026-11-18, điều chỉnh 2026-11-26**: Đã đổi nguồn dữ liệu
+> thật sang **OpenStreetMap (Nominatim)** thay vì Google Places — chủ dự
+> án không có thẻ thanh toán để bật billing Google Cloud (xác nhận qua
+> AskUserQuestion, xem `PROGRESS.md` mục 10 BUG-012 và mục 12). Schema
+> request/response nội bộ bên dưới vẫn giữ nguyên hình dạng để tối thiểu
+> thay đổi, nhưng `provider` trả về `"openstreetmap"` và các trường
+> `rating`/`user_ratings_total`/`price_level`/`business_status` luôn là
+> `null` (OSM không có dữ liệu này).
+>
+> **Không còn dùng Edge Function**: bản đầu tiên deploy
+> `supabase/functions/places-search/index.ts` gọi Nominatim hộ client,
+> nhưng Nominatim trả 403 khi gọi từ IP server Supabase (chặn IP
+> cloud/datacenter). Đã xoá Edge Function này và gọi Nominatim **trực
+> tiếp từ app** — an toàn vì Nominatim không cần API key bí mật.
+> Implementation thật ở `src/features/places/placesSearch.ts`.
 
 ### Mục đích
 - Tìm địa điểm theo từ khóa/danh mục/khu vực.
@@ -219,11 +225,31 @@ Ví dụ trên chỉ mô tả shape, không phải địa điểm thật. Không
 
 ## 7. Google Routes API
 
+> **Cập nhật 2026-11-26**: Đã đổi nguồn dữ liệu thật sang **OSRM (Open
+> Source Routing Machine)**, máy chủ demo công khai
+> `router.project-osrm.org`, thay vì Google Routes API — cùng lý do
+> billing của BUG-012 (xác nhận qua AskUserQuestion, xem `PROGRESS.md`
+> mục 12). Gọi **trực tiếp từ app**, không qua Edge Function (OSRM không
+> cần API key bí mật).
+>
+> **Hạn chế thật đã xác nhận**: máy chủ demo công khai chỉ tính tuyến
+> riêng cho **ô tô** — profile "walking"/"cycling" trả về y hệt kết quả
+> "driving". Vì vậy: `DRIVE` dùng số liệu thật; `TWO_WHEELER` dùng số
+> liệu tuyến ô tô làm ước tính (`isEstimate: true`); `WALK` tự tính bằng
+> khoảng cách tuyến ô tô ÷ tốc độ đi bộ trung bình 5 km/h (ước tính);
+> `TRANSIT` trả lỗi rõ ràng (chưa hỗ trợ). Implementation thật ở
+> `src/features/routes/computeRoute.ts`.
+>
+> Máy chủ demo OSRM chỉ dành cho test nhẹ, không phải hạ tầng
+> production — nếu mở rộng quy mô người dùng, cần tự host OSRM hoặc đổi
+> sang nhà cung cấp routing khác (ví dụ OpenRouteService, cần đăng ký
+> key).
+
 ### Mục đích
 - Tính khoảng cách và thời gian giữa các điểm.
 - Hỗ trợ xác định thứ tự itinerary và lịch trình.
 
-### Endpoint nội bộ đề xuất
+### Endpoint nội bộ đề xuất (kế hoạch gốc, không còn áp dụng — xem ghi chú trên)
 
 `POST /functions/v1/compute-routes`
 

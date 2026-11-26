@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { CoupleProvider } from '@/features/couple/CoupleProvider';
+import { CurrentLocationProvider } from '@/features/places/useCurrentLocation';
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider';
 
 import DatesScreen from '../(tabs)/dates';
@@ -22,7 +23,9 @@ function withProviders(ui: ReactElement) {
   return (
     <AuthProvider>
       <CoupleProvider>
-        <PreferencesProvider>{ui}</PreferencesProvider>
+        <PreferencesProvider>
+          <CurrentLocationProvider>{ui}</CurrentLocationProvider>
+        </PreferencesProvider>
       </CoupleProvider>
     </AuthProvider>
   );

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { Button, Card, Screen, Text } from '@/components/ui';
@@ -9,16 +9,39 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useCouple } from '@/features/couple/CoupleProvider';
 import type { PlaceResult } from '@/features/places/placesSearch';
 import { savePlace, unsavePlace } from '@/features/places/savedPlaces';
+import { useCurrentLocation } from '@/features/places/useCurrentLocation';
+import { usePreferences } from '@/features/preferences/PreferencesProvider';
+import { computeRoute, type RouteResult } from '@/features/routes/computeRoute';
 import { useTheme } from '@/hooks/use-theme';
+
+const TRANSPORT_MODE_LABELS: Record<string, string> = {
+  DRIVE: 'ô tô',
+  TWO_WHEELER: 'xe máy',
+  WALK: 'đi bộ',
+  TRANSIT: 'phương tiện công cộng',
+};
+
+function formatDistanceKm(meters: number): string {
+  return `${(meters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km`;
+}
+
+function formatDurationMinutes(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  return minutes < 1 ? 'dưới 1 phút' : `khoảng ${minutes} phút`;
+}
 
 export default function PlaceDetailScreen() {
   const { colors, spacing } = useTheme();
   const { couple } = useCouple();
   const { session } = useAuth();
+  const { preferences } = usePreferences();
+  const currentLocation = useCurrentLocation();
   const params = useLocalSearchParams<{ place?: string; saved?: string }>();
 
   const [isSaved, setIsSaved] = useState(params.saved === '1');
   const [isSaving, setIsSaving] = useState(false);
+  const [route, setRoute] = useState<{ result?: RouteResult; error?: string } | null>(null);
+  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
 
   let place: PlaceResult | null = null;
   try {
@@ -26,6 +49,22 @@ export default function PlaceDetailScreen() {
   } catch {
     place = null;
   }
+
+  useEffect(() => {
+    if (!place || currentLocation.status !== 'granted' || currentLocation.latitude === null || currentLocation.longitude === null) {
+      return;
+    }
+    const origin = { latitude: currentLocation.latitude, longitude: currentLocation.longitude };
+    const destination = { latitude: place.latitude, longitude: place.longitude };
+    queueMicrotask(() => {
+      setIsLoadingRoute(true);
+      computeRoute({ origin, destination, transportMode: preferences.transportMode }).then((res) => {
+        setRoute(res);
+        setIsLoadingRoute(false);
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tính lại khi toạ độ/phương tiện thay đổi, không phải mỗi lần đối tượng place/location đổi tham chiếu.
+  }, [place?.latitude, place?.longitude, currentLocation.status, currentLocation.latitude, currentLocation.longitude, preferences.transportMode]);
 
   if (!place) {
     return (
@@ -130,6 +169,58 @@ export default function PlaceDetailScreen() {
           <Text variant="caption" color="textSecondary">
             Nguồn: OpenStreetMap — dữ liệu do cộng đồng đóng góp, có thể chưa đầy đủ.
           </Text>
+        </Card>
+
+        <Card style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Ionicons name="navigate-outline" size={20} color={colors.primary} />
+            <Text variant="bodyMedium">Khoảng cách từ vị trí của bạn</Text>
+          </View>
+
+          {currentLocation.status === 'loading' && (
+            <Text variant="body" color="textSecondary">
+              Đang xác định vị trí của bạn...
+            </Text>
+          )}
+
+          {currentLocation.status === 'denied' || currentLocation.status === 'error' ? (
+            <View style={{ gap: spacing.sm }}>
+              <Text variant="body" color="textSecondary">
+                {currentLocation.errorMessage}
+              </Text>
+              <Button label="Thử lại" variant="ghost" onPress={currentLocation.retry} />
+            </View>
+          ) : null}
+
+          {currentLocation.status === 'granted' && isLoadingRoute && (
+            <Text variant="body" color="textSecondary">
+              Đang tính khoảng cách...
+            </Text>
+          )}
+
+          {currentLocation.status === 'granted' && !isLoadingRoute && route?.error && (
+            <Text variant="body" color="textSecondary">
+              {route.error}
+            </Text>
+          )}
+
+          {currentLocation.status === 'granted' && !isLoadingRoute && route?.result && (
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="body">
+                {formatDistanceKm(route.result.distanceMeters)} · {formatDurationMinutes(route.result.durationSeconds)} bằng{' '}
+                {TRANSPORT_MODE_LABELS[preferences.transportMode]}
+              </Text>
+              {route.result.note ? (
+                <Text variant="caption" color="textSecondary">
+                  {route.result.note}
+                </Text>
+              ) : (
+                <Text variant="caption" color="textSecondary">
+                  Nguồn: OSRM — tuyến đường thật, không phải ước tính.
+                </Text>
+              )}
+            </View>
+          )}
         </Card>
 
         <Button label="Mở trong Google Maps" onPress={openInMaps} />

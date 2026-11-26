@@ -44,13 +44,15 @@ Terminal sẽ hiện một mã QR.
   để mở bằng Expo Go.
 
 Điện thoại và máy tính cần ở cùng mạng Wi-Fi. Nếu không quét được (ví dụ
-mạng công ty/mạng khách chặn), chạy:
+mạng công ty/mạng khách chặn, hoặc router chặn thiết bị thấy nhau), chạy:
 
 ```bash
-npx expo start --tunnel
+npm run dev
 ```
 
-rồi quét lại mã QR mới hiện ra (cách này chậm hơn nhưng không cần cùng mạng).
+(lệnh này đã cấu hình sẵn `expo start --tunnel ngrok`) rồi quét lại mã QR
+mới hiện ra — cách này chậm hơn `npm run start` một chút nhưng không cần
+điện thoại và máy tính cùng mạng.
 
 ## Bước 5 — Những gì bạn sẽ thấy ở Milestone 1
 
@@ -68,7 +70,7 @@ sẽ hướng dẫn cụ thể từng bước:
 | Dịch vụ | Cần ở Milestone | Việc bạn cần làm khi đến lúc |
 | --- | --- | --- |
 | Supabase (database + đăng nhập) | Milestone 2 | Tạo project miễn phí tại supabase.com, cung cấp Project URL và anon/publishable key |
-| Google Cloud (Places/Routes API) | Milestone 4-5 | Tạo project, bật billing (Google yêu cầu thẻ nhưng có gói miễn phí hàng tháng), tạo API key giới hạn phạm vi |
+| ~~Google Cloud (Places/Routes API)~~ | ~~Milestone 4-5~~ | **Không còn cần nữa** — đã đổi sang OpenStreetMap/OSRM (miễn phí, không cần thẻ). Xem mục bên dưới. |
 | Nhà cung cấp AI (ví dụ OpenAI) | Milestone 6 | Chọn provider, tạo API key, đặt giới hạn chi phí |
 | Apple Developer | Khi cần build thử trên iPhone qua TestFlight hoặc phát hành | Đăng ký tài khoản Apple Developer |
 
@@ -80,8 +82,9 @@ hiện — ứng dụng Milestone 1 chạy hoàn toàn miễn phí bằng Expo G
 **Cập nhật 2026-11-18**: Ban đầu dự định dùng Google Places API (xem lịch
 sử bên dưới), nhưng Google bắt buộc phải có thẻ tín dụng/ghi nợ để bật
 billing, và chủ dự án hiện không có thẻ. Đã xác nhận với chủ dự án qua
-AskUserQuestion: **chuyển sang OpenStreetMap (Overpass API)** — miễn phí
-hoàn toàn, không cần tài khoản, không cần thẻ, không cần API key.
+AskUserQuestion: **chuyển sang OpenStreetMap, dùng dịch vụ Nominatim**
+(nominatim.openstreetmap.org) — miễn phí hoàn toàn, không cần tài khoản,
+không cần thẻ, không cần API key.
 
 Đánh đổi đã xác nhận: dữ liệu địa điểm từ OpenStreetMap ít chi tiết hơn
 Google — không có rating/review/giờ mở cửa chuẩn hoá cho mọi địa điểm
@@ -89,8 +92,8 @@ Google — không có rating/review/giờ mở cửa chuẩn hoá cho mọi đ�
 Ứng dụng sẽ hiển thị "không có dữ liệu" cho các trường còn thiếu, không
 bịa ra số liệu.
 
-**Không cần bạn làm gì thêm cho mục này** — Claude tự gọi được Overpass
-API công khai để test, không cần key/billing/tài khoản nào từ bạn.
+**Không cần bạn làm gì thêm cho mục này** — Claude tự gọi được Nominatim
+công khai để test, không cần key/billing/tài khoản nào từ bạn.
 
 Nếu sau này muốn chuyển lại dùng Google Places (ví dụ khi có thẻ, hoặc
 cần dữ liệu rating/review đầy đủ hơn), hướng dẫn cũ vẫn còn dùng được:
@@ -128,6 +131,27 @@ Dashboard → Edge Functions → xoá function "places-search" nếu muốn dọ
 dẹp, không bắt buộc.
 
 **Không cần bạn làm gì thêm** cho mục này.
+
+## Milestone 5 — Khoảng cách/thời gian di chuyển: đổi từ Google Routes sang OSRM
+
+**Cập nhật 2026-11-26**: Kế hoạch gốc dùng Google Routes API để tính
+khoảng cách/thời gian di chuyển — gặp lại đúng vấn đề billing ở trên.
+Đã xác nhận với chủ dự án qua AskUserQuestion: **chuyển sang OSRM (Open
+Source Routing Machine)**, máy chủ demo công khai
+`router.project-osrm.org` — miễn phí, không cần tài khoản/API key.
+
+Hạn chế đã xác nhận bằng cách gọi thử thật: máy chủ demo công khai này
+chỉ thực sự tính tuyến cho **ô tô**. Vì vậy ứng dụng xử lý như sau:
+
+- **Ô tô**: số liệu thật từ OSRM.
+- **Xe máy**: dùng số liệu tuyến ô tô làm **ước tính**, có ghi chú rõ
+  trong app (không coi là số liệu chính xác cho xe máy).
+- **Đi bộ**: tự tính bằng khoảng cách tuyến ô tô chia cho tốc độ đi bộ
+  trung bình (5 km/h) — cũng là ước tính, có ghi chú rõ.
+- **Phương tiện công cộng**: chưa hỗ trợ, app báo lỗi rõ ràng thay vì
+  bịa số liệu.
+
+**Không cần bạn làm gì thêm cho mục này.**
 
 ## Xử lý sự cố thường gặp
 
