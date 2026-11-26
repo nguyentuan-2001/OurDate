@@ -14,6 +14,7 @@ import ItineraryResultScreen from '../itinerary-result';
 import CreateCoupleScreen from '../(onboarding)/create-couple';
 import OnboardingChoiceScreen from '../(onboarding)/index';
 import JoinCoupleScreen from '../(onboarding)/join-couple';
+import PlaceDetailScreen from '../place-detail';
 import PreferencesScreen from '../preferences';
 import PrivatePlacesScreen from '../private-places';
 
@@ -89,5 +90,10 @@ describe('Screen smoke tests (render without crashing, after UI redesign)', () =
   it('Preferences renders key content', async () => {
     await render(withProviders(<PreferencesScreen />));
     expect(screen.getByText('Sở thích & lịch trình')).toBeTruthy();
+  });
+
+  it('PlaceDetail renders without a place param', async () => {
+    await render(withProviders(<PlaceDetailScreen />));
+    expect(screen.getByText('Không có dữ liệu địa điểm.')).toBeTruthy();
   });
 });

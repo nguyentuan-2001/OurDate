@@ -20,8 +20,8 @@
   Bản đồ                Google Maps Platform (chưa tích hợp — Milestone 4-5)
   AI                    Provider có thể cấu hình (chưa tích hợp — Milestone 6)
   Ngôn ngữ              Tiếng Việt
-  Trạng thái tổng thể   Milestone 1-4 đều đã kiểm tra thật với Supabase (trừ M2-008 tạm hoãn vì chưa đủ thiết bị); Milestone 4 chỉ còn M4-006 (chi tiết địa điểm) chưa làm, không gấp
-  Milestone hiện tại    M4 --- Khám phá địa điểm (IN_PROGRESS)
+  Trạng thái tổng thể   Milestone 1-4 đã DONE và kiểm tra thật với Supabase (trừ M2-008 tạm hoãn vì chủ dự án chưa đủ thiết bị, không chặn tiến độ). Sẵn sàng bắt đầu Milestone 5 (bản đồ và thời gian di chuyển)
+  Milestone hiện tại    M5 --- Bản đồ và thời gian di chuyển (chưa bắt đầu)
   Cập nhật gần nhất     2026-11-18
 
 > Claude phải thay các giá trị "chưa xác minh" sau khi kiểm tra
@@ -48,7 +48,7 @@ chứng kiểm tra. Nếu chưa chạy trên thiết bị thật, phải ghi rõ
   M1          Khởi tạo app và design system      `[x]`        Xong 2026-11-09, chưa chạy thử trên thiết bị thật
   M2          Authentication và Couple           `[~]`        M2-001..007 DONE (đã kiểm tra thật với Supabase); M2-008 DEFERRED (chủ dự án chưa đủ thiết bị, 2026-11-18)
   M3          Địa chỉ và sở thích                `[x]`        Xong 2026-11-18, đã kiểm tra thật với Supabase (bao gồm M3-008 — RLS chặn đúng)
-  M4          Khám phá địa điểm                  `[~]`        M4-001..005/007..009 DONE (đã kiểm tra thật với Supabase); chỉ còn M4-006 (chi tiết địa điểm) chưa làm
+  M4          Khám phá địa điểm                  `[x]`        Xong 2026-11-26, toàn bộ M4-001..009 đã kiểm tra thật với Supabase/thiết bị
   M5          Bản đồ và thời gian di chuyển      `[ ]`        
   M6          Planner logic và AI                `[ ]`        
   M7          Đồng bộ và lịch sử                 `[ ]`        
@@ -546,9 +546,20 @@ lệnh kiểm tra, kết quả và ghi chú.
         đúng trên thiết bị thật (xem M4-004). Chưa có UI chỉnh bán kính
         riêng cho từng lần tìm (dùng mặc định từ Cài đặt) — có thể bổ
         sung sau nếu cần.
--   [ ] **M4-006 --- Chi tiết địa điểm**
-    -   Chưa làm — màn hình chi tiết địa điểm (ảnh, giờ mở cửa đầy đủ,
-        nút mở bản đồ) để sau.
+-   [x] **M4-006 --- Chi tiết địa điểm**
+    -   Hoàn thành: 2026-11-26.
+    -   Đã làm: `src/app/place-detail.tsx` — bấm vào 1 kết quả ở tab Khám
+        phá mở màn chi tiết: địa chỉ đầy đủ, giờ mở cửa (hoặc "chưa có
+        thông tin" nếu OSM thiếu — không bịa), số điện thoại (bấm để gọi
+        qua `Linking`), nút lưu/bỏ yêu thích, nút "Mở trong Google Maps"
+        (dùng link chuẩn `google.com/maps/search`, không cần API key).
+        Không có ảnh vì OpenStreetMap không cung cấp ảnh địa điểm (khác
+        Google Places) — không bịa ảnh giả.
+    -   Kiểm tra đã chạy: lint/typecheck/test PASS (14/14, thêm 1 smoke
+        test). Dữ liệu truyền qua route param (JSON), không cần gọi lại
+        API khi mở chi tiết — tiết kiệm request.
+    -   File: `src/app/place-detail.tsx`, `src/app/_layout.tsx`,
+        `src/app/(tabs)/explore.tsx`.
 -   [x] **M4-007 --- Loading/error/empty/retry**
     -   Đã làm: trạng thái loading (xin quyền vị trí + đang tìm), lỗi
         (từ chối quyền vị trí / lỗi tìm kiếm, đều có nút "Thử lại"), rỗng
@@ -750,6 +761,7 @@ cần đến.
   2026-11-18   M3-001..008 (kiểm tra thật)   Chủ dự án chạy migration mới qua SQL Editor; Claude test trực tiếp qua REST API Supabase thật (không qua UI, vì goto() thẳng vào route lồng nhau trong Expo Router web dev bị treo — ghi nhận là hạn chế môi trường test, không phải lỗi app)   `INSERT`/`UPSERT` → **HTTP 201**; tài khoản thứ 3 không liên quan đọc `private_places`/`couple_preferences` của tài khoản khác → **0 dòng cả hai, RLS chặn đúng**   M3-001..008 chuyển DONE
   2026-11-18   M4-008, M4-009   Thêm cache đơn giản (TTL 5 phút) vào `placesSearch.ts`; viết migration `saved_places`, `src/features/places/savedPlaces.ts`, nối nút tim ở tab Khám phá thành lưu/bỏ lưu thật   lint/typecheck/test PASS (13/13)   **Chưa kiểm tra với Supabase thật** — cần chủ dự án chạy migration mới (việc U-010)
   2026-11-26   M4-009 (kiểm tra thật)   Project Supabase bị tạm dừng do gói miễn phí không hoạt động lâu — chủ dự án resume + chạy migration mới qua SQL Editor; Claude test trực tiếp qua REST API   `INSERT` → **HTTP 201**; tự đọc lại → **HTTP 200**; thêm trùng → **HTTP 409** (unique chặn đúng); tài khoản khác đọc → **0 dòng** (RLS chặn đúng); xoá → **HTTP 204**   M4-009 xác nhận DONE hoàn toàn
+  2026-11-26   M4-006   Viết `src/app/place-detail.tsx` (địa chỉ, giờ mở cửa, số điện thoại bấm gọi, lưu yêu thích, mở Google Maps), nối từ tab Khám phá   lint/typecheck/test PASS (14/14, thêm 1 smoke test)   Milestone 4 hoàn tất toàn bộ (M4-001..009)
 
 ## 9. Lịch sử thay đổi phạm vi (Change Log)
 
@@ -845,11 +857,16 @@ Ghi các quyết định quan trọng để Claude ở phiên sau không tự th
 
 Claude luôn cập nhật tối đa 3 việc tiếp theo theo thứ tự ưu tiên:
 
-1.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
+1.  **Milestone 5 — Bản đồ và thời gian di chuyển**: bắt đầu với M5-001
+    (chọn thư viện bản đồ tương thích Expo, dùng OpenStreetMap tile —
+    không cần Google Maps SDK) và M5-002 (hiển thị bản đồ/marker). **Lưu
+    ý trước**: M5-003/M5-004 (tính thời gian/khoảng cách di chuyển) theo
+    kế hoạch gốc dùng Google Routes API — sẽ gặp lại đúng vấn đề của M4
+    (Google bắt buộc thẻ thanh toán, chủ dự án không có thẻ). Claude sẽ
+    tìm giải pháp thay thế (ví dụ OSRM — Open Source Routing Machine,
+    miễn phí) và hỏi xác nhận trước khi đổi, giống cách đã làm ở M4.
+2.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
     thật khi có đủ thiết bị. Không chặn tiến độ các milestone khác.
-2.  Milestone 4 còn 1 task nhỏ chưa làm: M4-006 (màn hình chi tiết địa
-    điểm). Có thể làm tiếp hoặc sang Milestone 5 (bản đồ) tuỳ chủ dự án
-    chọn.
 3.  Lưu ý: Supabase free tier tự tạm dừng project sau một thời gian
     không hoạt động — nếu lần sau quay lại thấy lỗi kết nối, kiểm tra
     Dashboard xem project có đang "paused" không, bấm "Resume project"

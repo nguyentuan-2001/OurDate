@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, View } from 'react-native';
 
@@ -183,31 +184,41 @@ export default function ExploreScreen() {
             }
             renderItem={({ item }) => (
               <Card style={{ flexDirection: 'row', gap: spacing.md }}>
-                <View
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: radius.md,
-                    backgroundColor: colors.surfaceSecondary,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: '/place-detail',
+                      params: { place: JSON.stringify(item), saved: savedIds.has(item.placeId) ? '1' : '0' },
+                    })
+                  }
+                  style={{ flex: 1, flexDirection: 'row', gap: spacing.md }}
                 >
-                  <Ionicons name="location-outline" size={20} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text variant="bodyMedium" numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <Text variant="caption" color="textSecondary" numberOfLines={2}>
-                    {item.formattedAddress || 'Chưa có địa chỉ chi tiết'}
-                  </Text>
-                  {item.openingHours ? (
-                    <Text variant="caption" color="textSecondary">
-                      Giờ mở cửa: {item.openingHours}
+                  <View
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: radius.md,
+                      backgroundColor: colors.surfaceSecondary,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="location-outline" size={20} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="bodyMedium" numberOfLines={1}>
+                      {item.name}
                     </Text>
-                  ) : null}
-                </View>
+                    <Text variant="caption" color="textSecondary" numberOfLines={2}>
+                      {item.formattedAddress || 'Chưa có địa chỉ chi tiết'}
+                    </Text>
+                    {item.openingHours ? (
+                      <Text variant="caption" color="textSecondary">
+                        Giờ mở cửa: {item.openingHours}
+                      </Text>
+                    ) : null}
+                  </View>
+                </Pressable>
                 <Pressable
                   onPress={() => toggleFavorite(item)}
                   disabled={savingId === item.placeId}
