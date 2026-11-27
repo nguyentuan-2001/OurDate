@@ -4,7 +4,9 @@
 > **Quy tắc:** Claude Code phải cập nhật file này ngay sau mỗi task độc
 > lập hoàn thành hoặc khi task thay đổi trạng thái.\
 > **Product spec:** `OUR_DATE_BLUEPRINT.md`\
-> **Project rules:** `CLAUDE.md`
+> **Project rules:** `CLAUDE.md`\
+> **Tóm tắt toàn bộ dự án từ đầu (tường thuật dễ đọc, không thay thế file
+> này):** `docs/PROJECT_SUMMARY.md`
 
 ------------------------------------------------------------------------
 
@@ -18,11 +20,11 @@
   Framework             Expo SDK 58 + React Native 0.88 + TypeScript 6 (strict)
   Backend               Supabase (project thật, 4 bảng core đã tạo + RLS đã bật, xác minh qua SQL Editor 2026-11-11)
   Bản đồ                OpenStreetMap (WebView + Leaflet.js) + OSRM cho thời gian di chuyển — đổi từ Google Maps Platform do không có thẻ thanh toán (BUG-012)
-  AI                    Provider có thể cấu hình (chưa tích hợp — Milestone 6)
+  AI                    Provider có thể cấu hình (chưa tích hợp — cần chủ dự án xác nhận trước M6-007)
   Ngôn ngữ              Tiếng Việt
-  Trạng thái tổng thể   Milestone 1-4 đã DONE và kiểm tra thật với Supabase (trừ M2-008 tạm hoãn). Milestone 5: bản đồ và khoảng cách/thời gian di chuyển (M5-001/002/003/005/007/008/009) đã DONE; M5-004 DEFERRED (không còn cần server-side endpoint), M5-006 (vẽ tuyến đường lên bản đồ) DEFERRED, chưa kiểm tra số liệu khoảng cách trên thiết bị thật
-  Milestone hiện tại    M5 --- Bản đồ và thời gian di chuyển (IN_PROGRESS)
-  Cập nhật gần nhất     2026-11-26
+  Trạng thái tổng thể   Milestone 1-5 đã DONE (trừ M2-008 tạm hoãn, M5-004/006 DEFERRED có chủ đích). Milestone 6: bộ lập lịch trình xác định đã DONE hoàn toàn (M6-001..006, 010, 011, 012); còn lại M6-007..009 (AI, cần chủ dự án chọn provider). Milestone 7: M7-004/005 DONE và xác nhận thật với Supabase (danh sách lịch hẹn + đổi trạng thái); đồng bộ/realtime (M7-001..003) và lịch sử/ghi chú (M7-006/007) chưa làm
+  Milestone hiện tại    M7 --- Đồng bộ và lịch sử (IN_PROGRESS)
+  Cập nhật gần nhất     2026-11-27
 
 > Claude phải thay các giá trị "chưa xác minh" sau khi kiểm tra
 > repository thực tế. Không tự suy đoán trạng thái.
@@ -49,9 +51,9 @@ chứng kiểm tra. Nếu chưa chạy trên thiết bị thật, phải ghi rõ
   M2          Authentication và Couple           `[~]`        M2-001..007 DONE (đã kiểm tra thật với Supabase); M2-008 DEFERRED (chủ dự án chưa đủ thiết bị, 2026-11-18)
   M3          Địa chỉ và sở thích                `[x]`        Xong 2026-11-18, đã kiểm tra thật với Supabase (bao gồm M3-008 — RLS chặn đúng)
   M4          Khám phá địa điểm                  `[x]`        Xong 2026-11-26, toàn bộ M4-001..009 đã kiểm tra thật với Supabase/thiết bị
-  M5          Bản đồ và thời gian di chuyển      `[~]`        M5-001/002/003/005/007/008/009 DONE; M5-004 DEFERRED (không cần nữa), M5-006 DEFERRED (chưa vẽ tuyến lên bản đồ); số liệu khoảng cách/thời gian chưa kiểm tra trên thiết bị thật
-  M6          Planner logic và AI                `[ ]`        
-  M7          Đồng bộ và lịch sử                 `[ ]`        
+  M5          Bản đồ và thời gian di chuyển      `[x]`        Xong 2026-11-26. M5-001/002/003/005/007/008/009 DONE và xác nhận thật trên thiết bị (kể cả sau khi sửa BUG-015); M5-004 DEFERRED (không cần server endpoint nữa), M5-006 DEFERRED (chưa vẽ tuyến lên bản đồ, không bắt buộc cho MVP)
+  M6          Planner logic và AI                `[~]`        M6-001..006, 010, 011, 012 DONE (lập lịch trình xác định + xoá/thêm/sắp xếp lại chặng + lưu lịch trình, kiểm tra thật với Supabase); M6-007..009 (AI) chưa làm, cần chủ dự án chọn provider. Xem mục 4
+  M7          Đồng bộ và lịch sử                 `[~]`        M7-004/005 DONE và kiểm tra thật với Supabase (danh sách lịch hẹn + đổi trạng thái); M7-001/002/003/006/007/008 chưa làm
   M8          Kiểm thử và build                  `[ ]`        
 
 > Chỉ chuyển milestone sang DONE khi tất cả task bắt buộc trong
@@ -686,26 +688,205 @@ lệnh kiểm tra, kết quả và ghi chú.
 
 ### M6 --- Planner logic và AI
 
--   [ ] **M6-001 --- Xây dựng form Planner và validation**
--   [ ] **M6-002 --- Xây dựng deterministic planner không cần AI**
--   [ ] **M6-003 --- Lọc candidate places**
--   [ ] **M6-004 --- Tính thời gian giữa các điểm**
--   [ ] **M6-005 --- Sắp xếp lịch trình theo thời gian và ngân sách**
--   [ ] **M6-006 --- Xử lý quy tắc đón người yêu trước**
+-   [x] **M6-001 --- Xây dựng form Planner và validation**
+    -   Hoàn thành: 2026-11-27.
+    -   `src/app/(tabs)/planner.tsx` viết lại: điểm bắt đầu chọn theo ID
+        (không còn theo nhãn, tránh trùng tên), thêm lựa chọn "Vị trí hiện
+        tại" (dùng `useCurrentLocation`, trước đây là ô "Tự chọn điểm
+        khác" không có hành động thật). Thêm ô "Địa chỉ đón người yêu"
+        hiện khi bật "Đón người yêu trước". Validate: giờ bắt đầu/kết
+        thúc không rỗng, có ít nhất 1 sở thích, có địa chỉ đón nếu bật
+        tuỳ chọn đón người yêu — báo lỗi tiếng Việt rõ ràng dưới nút tạo.
+    -   **Sửa lỗi thật trên thiết bị (BUG-017, 2026-11-27)**: chọn "Vị trí
+        hiện tại" dù đã cấp quyền vẫn báo không lấy được vị trí (GPS yếu
+        trong nhà). Thêm fallback `getLastKnownPositionAsync` (vị trí đã
+        biết gần nhất, vẫn là dữ liệu thật) + nút "Thử lấy vị trí lại"
+        ngay trong form. **Chưa xác nhận lại trên thiết bị thật.**
+-   [x] **M6-002 --- Xây dựng deterministic planner không cần AI**
+    -   Hoàn thành: 2026-11-27.
+    -   File: `src/features/planner/generateItinerary.ts` — theo đúng
+        OUR_DATE_BLUEPRINT.md mục 5.5: "Nếu AI API chưa được cấu hình,
+        vẫn phải có planner cơ bản dựa trên rule/heuristic". Không gọi
+        AI; dùng lại nguyên `searchPlaces` (Nominatim, M4) và
+        `computeRoute` (OSRM, M5) — không lặp lại logic.
+    -   Kiểm tra: script Node độc lập gọi thẳng Nominatim + OSRM thật với
+        toạ độ Hà Nội — sinh được lịch trình 4 điểm hợp lệ trong khung giờ
+        14:00–20:00 (cafe/nhà hàng xen kẽ, giờ đến/đi đúng, kết thúc
+        19:33, không vượt 20:00); với khung giờ hẹp 14:00–14:30 đúng như
+        kỳ vọng trả về 0 điểm (không đủ thời gian, không bịa lịch trình
+        giả để lấp đầy).
+-   [x] **M6-003 --- Lọc candidate places**
+    -   Hoàn thành: 2026-11-27 (làm chung với M6-002).
+    -   Tìm theo từng sở thích đã chọn (tối đa 4, theo CLAUDE.md mục 9 về
+        giới hạn candidate/request), gộp và loại trùng theo `placeId`,
+        loại theo "điều cần tránh" (`couple_preferences.avoid_preferences`
+        từ M3) bằng so khớp chuỗi đơn giản trên tên/địa chỉ — ghi rõ
+        trong code đây là lọc tốt-nhất-có-thể, không đảm bảo loại hết mọi
+        trường hợp (không chuẩn hoá dấu tiếng Việt).
+-   [x] **M6-004 --- Tính thời gian giữa các điểm**
+    -   Hoàn thành: 2026-11-27 (làm chung với M6-002). Dùng lại
+        `computeRoute` (OSRM) nguyên bản — không tính riêng lần nữa.
+-   [x] **M6-005 --- Sắp xếp lịch trình theo thời gian và ngân sách**
+    -   Hoàn thành một phần: 2026-11-27.
+    -   Đã làm: heuristic nearest-neighbor (chọn ứng viên gần nhất theo
+        đường chim bay trước để không tốn gọi API, chỉ gọi OSRM thật cho
+        ứng viên đã chọn), loại bỏ điểm khiến lịch trình vượt giờ kết
+        thúc đã chọn (đúng blueprint mục 5.4 bước 10).
+    -   **Chưa làm theo ngân sách**: OpenStreetMap không có dữ liệu
+        giá/rating cho hầu hết địa điểm (đã ghi nhận từ M4) — không bịa
+        giá để lọc/ước tính chi phí. `budgetVnd` người dùng nhập chỉ hiển
+        thị lại cho tham khảo, chưa dùng trong thuật toán. Nếu muốn ước
+        tính ngân sách thật, cần nguồn dữ liệu giá khác (chưa có).
+-   [x] **M6-006 --- Xử lý quy tắc đón người yêu trước**
+    -   Hoàn thành: 2026-11-27.
+    -   **Vấn đề phát hiện khi làm**: blueprint mục 5.2 yêu cầu lấy "địa
+        chỉ người yêu" khi bật `pickupPartnerFirst`, nhưng `private_places`
+        được thiết kế owner-only từ M3 (BUG-011) — người yêu không đọc
+        được địa chỉ của nhau dù cùng Couple, đúng chủ đích bảo vệ riêng
+        tư. Không âm thầm phá vỡ thiết kế riêng tư này (CLAUDE.md mục 8).
+    -   **Giải pháp đã chọn** (không cần đổi schema, không cần hỏi lại
+        vì không ảnh hưởng tới dữ liệu đã lưu/quyền riêng tư của ai):
+        người tạo lịch trình tự nhập địa chỉ đón ngay trong form Planner
+        (ô "Địa chỉ đón người yêu", chỉ dùng cho một lần tạo lịch trình,
+        KHÔNG lưu vào `private_places` hay bất kỳ bảng nào) — về bản chất
+        giống việc họ tự gõ địa chỉ riêng của mình ở M3, không phải đọc
+        dữ liệu của người yêu. Có ghi chú rõ trong UI để người dùng hiểu.
 -   [ ] **M6-007 --- Cấu hình AI provider ở backend**
+    -   Cần chủ dự án xác nhận chọn provider AI trước khi bắt đầu (có
+        thể phát sinh chi phí — CLAUDE.md mục 8, 9).
 -   [ ] **M6-008 --- Tạo prompt AI từ dữ liệu địa điểm đã xác minh**
 -   [ ] **M6-009 --- Validate output AI, không cho phép bịa place ID**
--   [ ] **M6-010 --- Hiển thị timeline và tổng kết**
--   [ ] **M6-011 --- Cho phép thay/thêm/xóa/sắp xếp điểm**
--   [ ] **M6-012 --- Lưu draft và itinerary**
+-   [x] **M6-010 --- Hiển thị timeline và tổng kết**
+    -   Hoàn thành: 2026-11-27.
+    -   `src/app/itinerary-result.tsx` viết lại hoàn toàn: không còn dùng
+        `mockItineraryStops`/`mockItineraryTotals` — hiển thị timeline
+        thật từ `GeneratedItinerary` (tên địa điểm thật, giờ đến/đi tính
+        thật, thời gian/khoảng cách di chuyển thật hoặc ước tính có ghi
+        chú rõ). Bỏ ảnh demo giả (OSM không có ảnh địa điểm) — thay bằng
+        icon. Bỏ chi phí demo giả (không có dữ liệu giá thật) — thay bằng
+        ghi chú trung thực "Chưa có dữ liệu giá...". Khi chưa có lịch
+        trình nào (chưa tạo lần nào), hiện `EmptyState` trung thực thay vì
+        dữ liệu mẫu.
+    -   Kiểm tra: `npx tsc --noEmit`/`npx expo lint`/`npm test` đều PASS
+        (14/14, cập nhật 2 smoke test theo hành vi mới).
+-   [x] **M6-011 --- Cho phép thay/thêm/xóa/sắp xếp điểm**
+    -   Hoàn thành: 2026-11-27.
+    -   **Xoá chặng**: bấm nút xoá ở một chặng, hệ thống tính lại thật
+        (gọi lại OSRM) tuyến + giờ đến/đi cho mọi chặng phía sau, không
+        chỉ cộng/trừ ước lượng. Chặn xoá nếu sẽ còn 0 điểm hoạt động, và
+        không cho xoá chặng "đón người yêu".
+    -   **Thêm chặng**: nút "+ Thêm chặng" tìm thêm địa điểm thật gần
+        chặng cuối (cùng sở thích/bán kính/điều cần tránh đã chọn ban
+        đầu, loại các địa điểm đã có trong lịch trình), hiện danh sách để
+        chọn; chọn xong tính tuyến thật (OSRM) nối vào cuối lịch trình.
+    -   **Sắp xếp lại**: nút lên/xuống đổi chỗ 2 chặng liền kề (không áp
+        dụng cho chặng "đón người yêu" — luôn giữ cố định ở đầu), tính
+        lại thật tuyến + giờ cho mọi chặng từ vị trí đổi chỗ trở đi (dùng
+        lại đúng hàm tính lại của "xoá chặng" — không lặp logic).
+    -   Sau bất kỳ thao tác chỉnh sửa nào, nếu giờ kết thúc mới muộn hơn
+        giờ người dùng đã chọn ban đầu, hiện cảnh báo rõ ràng (không âm
+        thầm chấp nhận mà không báo).
+    -   Kiểm tra: 2 script Node độc lập gọi OSRM/Nominatim thật — tính lại
+        đúng khi xoá chặng giữa/đầu, và tìm thêm địa điểm thật gần một
+        điểm cho trước (loại trùng + sắp theo khoảng cách đúng). Logic
+        sắp xếp lại dùng chung hàm tính lại đã kiểm chứng ở "xoá chặng"
+        (chỉ thêm bước đổi chỗ mảng, đã rà tay 2 trường hợp — đổi lên/đổi
+        xuống — đều tính đúng điểm bắt đầu lại từ vị trí phù hợp).
+        `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14).
+    -   **Chưa kiểm tra trên thiết bị thật.**
+-   [x] **M6-012 --- Lưu draft và itinerary**
+    -   Hoàn thành: 2026-11-27.
+    -   File: `supabase/migrations/20261127000001_date_plans.sql` (bảng
+        `date_plans`/`itinerary_stops` theo `docs/DATABASE_SCHEMA.md` mục
+        3.9/3.10, hàm `save_date_plan` ghi nguyên tử plan + toàn bộ
+        stops), `src/features/planner/savedItineraries.ts`, nối vào nút
+        "Lưu lịch trình" ở `itinerary-result.tsx`.
+    -   Lưu ý riêng tư: chặng "đón người yêu" (BUG-016) luôn lưu địa chỉ
+        rỗng — không lưu địa chỉ nhà riêng vào plan dùng chung, đúng yêu
+        cầu `docs/DATABASE_SCHEMA.md` mục 3.9.
+    -   Chưa dùng ngân sách để ước tính `estimated_total_vnd` (luôn
+        `null`) — cùng lý do M6-005, OSM không có dữ liệu giá.
+    -   Kiểm tra: `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14).
+    -   **Kiểm tra thật với Supabase (2026-11-27)**: chủ dự án chạy
+        migration qua SQL Editor; Claude test trực tiếp qua REST API (tài
+        khoản test có sẵn) — RPC `save_date_plan` với 1 chặng "đón người
+        yêu" + 2 chặng hoạt động → **HTTP 200**, trả đúng `id`; tự đọc lại
+        `date_plans` → **HTTP 200, đúng dữ liệu** (tiêu đề, trạng thái
+        `draft`, phương tiện, ngân sách); tự đọc lại `itinerary_stops` →
+        **HTTP 200, đúng 3 dòng, đúng thứ tự 1/2/3**; **chặng "đón người
+        yêu" lưu `place_address_snapshot` là NULL đúng như thiết kế**
+        (không lộ địa chỉ riêng tư); gọi RPC với `couple_id` không phải
+        của mình → **HTTP 400 `not_couple_member`** (chặn đúng); tài khoản
+        thứ 3 không liên quan đọc `date_plans`/`itinerary_stops` của
+        Couple A → **0 dòng cả hai bảng** (RLS chặn đúng); tài khoản thứ 3
+        gọi RPC để ghi vào Couple A → **HTTP 400 `not_couple_member`**
+        (chặn đúng). M6-012 xác nhận DONE hoàn toàn. (Dữ liệu test còn lại
+        trong Supabase, vô hại — chưa có policy xoá `date_plans` nên
+        Claude không tự xoá được; chủ dự án có thể xoá qua Table Editor
+        nếu muốn.)
 
 ### M7 --- Đồng bộ và lịch sử
 
 -   [ ] **M7-001 --- Đồng bộ dữ liệu lịch trình**
 -   [ ] **M7-002 --- Realtime subscription**
 -   [ ] **M7-003 --- Xử lý xung đột cập nhật**
--   [ ] **M7-004 --- Danh sách lịch hẹn**
--   [ ] **M7-005 --- Trạng thái planned/completed/cancelled**
+-   [x] **M7-004 --- Danh sách lịch hẹn**
+    -   Hoàn thành: 2026-11-27.
+    -   File: `src/features/planner/datePlans.ts` (`listDatePlans` — đọc
+        `date_plans` thật kèm số chặng qua embed
+        `itinerary_stops(count)` của PostgREST; `getDatePlanDetail` — đọc
+        1 lịch trình + toàn bộ chặng). Chỉ đọc (select) — bảng không có
+        policy ghi trực tiếp, mọi thay đổi vẫn qua RPC `save_date_plan`
+        (M6-012).
+    -   Viết lại `src/app/(tabs)/dates.tsx`: bỏ hoàn toàn
+        `mockItineraries`, hiển thị lịch trình thật, chia theo "sắp
+        tới"/"đã qua" dựa trên `starts_at` so với giờ hiện tại (tạm thời,
+        chưa dùng trạng thái — xem M7-005), có loading/error/empty state
+        thật (`Loading`/`ErrorState`/`EmptyState`).
+    -   Thêm màn hình mới `src/app/date-plan-detail.tsx` (chỉ đọc — tên
+        địa điểm/địa chỉ/giờ/thời gian di chuyển từng chặng từ dữ liệu đã
+        lưu; chưa hỗ trợ chỉnh sửa/đổi trạng thái ở màn này), đăng ký
+        route ở `_layout.tsx`.
+    -   Nối thẻ "Kế hoạch sắp tới" ở Home (`(tabs)/index.tsx`) đọc lịch
+        trình thật gần nhất thay vì `mockUpcomingItinerary`; xoá toàn bộ
+        export mock lịch trình không còn dùng
+        (`mockItineraries`/`mockUpcomingItinerary`/`mockItineraryStops`/
+        `mockItineraryTotals`/`MockItinerary`/`MockItineraryStop`) khỏi
+        `src/constants/mock-data.ts`.
+    -   Kiểm tra: 2 script Node độc lập gọi thật REST API Supabase xác
+        nhận đúng: query `itinerary_stops(count)` trả đúng số chặng; đọc
+        chi tiết 1 lịch trình (dùng lại lịch trình test đã tạo ở M6-012)
+        trả đúng toàn bộ 3 chặng theo thứ tự. `tsc --noEmit`/`expo
+        lint`/`npm test` đều PASS (15/15, thêm 1 smoke test cho
+        `date-plan-detail.tsx`). **Chưa kiểm tra trên thiết bị thật.**
+-   [x] **M7-005 --- Trạng thái planned/completed/cancelled**
+    -   Hoàn thành: 2026-11-27.
+    -   Cột `status` (5 giá trị theo `docs/DATABASE_SCHEMA.md`:
+        `draft/pending_confirmation/confirmed/completed/cancelled`) đã có
+        từ migration M6-012 và hiển thị đúng nhãn tiếng Việt ở danh sách
+        và chi tiết lịch trình.
+    -   Thêm hành động đổi trạng thái thật: file
+        `supabase/migrations/20261127000002_date_plan_status.sql` (RPC
+        `update_date_plan_status`, security definer, kiểm tra thành viên
+        Couple trước khi ghi — không mở policy update trực tiếp, giống
+        mẫu `save_date_plan`). Nối 2 nút ở `date-plan-detail.tsx`: "Đánh
+        dấu đã hoàn thành" và "Huỷ lịch trình" (có hộp thoại xác nhận
+        trước khi huỷ) — chỉ hiện khi lịch trình chưa hoàn thành/huỷ.
+    -   Đơn giản hoá có ghi chú rõ trong migration: chưa kiểm tra
+        `version` (optimistic concurrency, M7-003) vì đổi trạng thái là
+        thao tác 1 trường, last-write-wins chấp nhận được cho app 2
+        người dùng.
+    -   Kiểm tra: `tsc --noEmit`/`expo lint`/`npm test` đều PASS (15/15).
+    -   **Kiểm tra thật với Supabase (2026-11-27)**: chủ dự án chạy
+        migration qua SQL Editor; Claude test trực tiếp qua REST API —
+        đổi trạng thái `draft` → `completed` → **HTTP 204**, tự đọc lại
+        xác nhận đúng (`status: "completed"`, `version` tăng từ 1 lên
+        2); gọi với trạng thái không hợp lệ → **HTTP 400
+        `invalid_status`** (chặn đúng); gọi với `plan_id` không tồn tại →
+        **HTTP 400 `plan_not_found`** (chặn đúng); tài khoản thứ 3 không
+        liên quan thử đổi trạng thái lịch trình của Couple A → **HTTP
+        400 `not_couple_member`**, xác nhận trạng thái không hề bị đổi.
+        M7-005 và việc U-012 chuyển DONE hoàn toàn.
 -   [ ] **M7-006 --- Lịch sử buổi hẹn**
 -   [ ] **M7-007 --- Ghi chú sau buổi hẹn**
 -   [ ] **M7-008 --- Kiểm thử mất mạng và kết nối lại**
@@ -752,13 +933,15 @@ Claude ghi rõ các thao tác cần người dùng làm, ví dụ:
   U-001   Kiểm tra Node.js/Git                                 Đã xác minh     Node v22.22.3, npm v10.9.8, Git v2.53.0
   U-002   Tạo Supabase project + chạy 2 migration qua SQL Editor   **Hoàn thành** (2026-11-11)     4 bảng đã tạo, RLS đã bật, xác nhận qua Table Editor
   U-003   Cấu hình Google Cloud                                **Không cần nữa** (2026-11-18)   Chủ dự án không có thẻ thanh toán → đổi M4 sang OpenStreetMap (miễn phí, không cần tài khoản). Xem BUG-012 ở mục 10.
-  U-004   Chọn AI API và giới hạn chi phí                      Chưa cần        Đợi đến M6
+  U-004   Chọn AI API và giới hạn chi phí                      Cần làm khi muốn tiếp tục M6-007..009   Bộ lập lịch trình (M6-001..006, 010..012) đã hoạt động đầy đủ KHÔNG cần AI — việc này chỉ cần khi muốn thêm phần AI diễn giải/gợi ý
   U-005   Cài Expo Go trên Android/iPhone, chạy `npm run start` và quét mã QR để xác nhận M1-010   Cần làm   Xem `docs/SETUP.md` bước 3-4
   U-006   Tự đăng ký 1 tài khoản bằng email thật, xác nhận email, đăng nhập thử   **Hoàn thành** (2026-11-11)   Đăng ký/đăng nhập hoạt động đúng trên thiết bị của chủ dự án
   U-007   Chạy migration `supabase/migrations/20261117000001_couple_rpc_functions.sql` qua Supabase SQL Editor   **Hoàn thành** (2026-11-16, đã chạy lại sau khi sửa lỗi pgcrypto)   Đã xác nhận cả 3 hàm RPC chạy đúng (HTTP 200) sau khi chạy lại
   U-008   Chạy migration mới `supabase/migrations/20261117000002_private_places_and_preferences.sql` qua SQL Editor   **Hoàn thành** (2026-11-18)   Đã xác nhận cả 2 bảng + RLS hoạt động đúng (M3-001..008 PASS)
   U-009   Deploy Edge Function `places-search` qua Supabase Dashboard   **Không cần nữa** (2026-11-18)   Chủ dự án đã deploy thử, nhưng phát hiện Nominatim chặn IP server Supabase (HTTP 403) — đã đổi sang gọi trực tiếp từ app, không cần Edge Function này nữa. Có thể xoá function "places-search" trên Dashboard nếu muốn dọn dẹp (không bắt buộc).
   U-010   Chạy migration mới `supabase/migrations/20261118000001_saved_places.sql` qua SQL Editor   **Hoàn thành** (2026-11-26)   Đã xác nhận bảng + RLS + ràng buộc unique hoạt động đúng (M4-009 PASS)
+  U-011   Chạy migration mới `supabase/migrations/20261127000001_date_plans.sql` qua SQL Editor   **Hoàn thành** (2026-11-27)   Đã xác nhận bảng + RLS + RPC `save_date_plan` hoạt động đúng (M6-012 PASS)
+  U-012   Chạy migration mới `supabase/migrations/20261127000002_date_plan_status.sql` qua SQL Editor   **Hoàn thành** (2026-11-27)   Đã xác nhận hàm `update_date_plan_status` hoạt động đúng, kể cả chặn sai (M7-005 PASS)
 
 Không yêu cầu người dùng tạo tài khoản/dịch vụ trước khi task thực sự
 cần đến.
@@ -794,6 +977,28 @@ cần đến.
     (`saved_places`) — không đụng tới bảng cũ, không xoá dữ liệu.
 4.  Báo lại kết quả để mình kiểm tra tiếp nút lưu địa điểm yêu thích ở
     tab Khám phá bằng tài khoản thật.
+
+### Hướng dẫn U-011: Chạy migration lưu lịch trình
+
+1.  Vào Supabase Dashboard → project của bạn → **SQL Editor**.
+2.  Mở file `supabase/migrations/20261127000001_date_plans.sql` trong
+    repository, copy toàn bộ nội dung.
+3.  Dán vào SQL Editor, bấm **Run**. File này chỉ tạo 2 bảng mới
+    (`date_plans`, `itinerary_stops`) + 1 hàm `save_date_plan` — không đụng
+    tới bảng cũ, không xoá dữ liệu.
+4.  Báo lại kết quả để mình kiểm tra tiếp nút "Lưu lịch trình" ở tab AI
+    Date bằng tài khoản thật.
+
+### Hướng dẫn U-012: Chạy migration đổi trạng thái lịch trình
+
+1.  Vào Supabase Dashboard → project của bạn → **SQL Editor**.
+2.  Mở file `supabase/migrations/20261127000002_date_plan_status.sql`
+    trong repository, copy toàn bộ nội dung.
+3.  Dán vào SQL Editor, bấm **Run**. File này chỉ tạo 1 hàm mới
+    (`update_date_plan_status`) — không đụng tới bảng/dữ liệu cũ.
+4.  Báo lại kết quả để mình kiểm tra tiếp 2 nút "Đánh dấu đã hoàn
+    thành"/"Huỷ lịch trình" ở màn chi tiết lịch trình bằng tài khoản
+    thật.
 
 ### Hướng dẫn U-002: Tạo Supabase project (miễn phí)
 
@@ -848,6 +1053,14 @@ cần đến.
   2026-11-26   M5-004   Xác định không cần server-side route endpoint nữa — OSRM không cần API key bí mật, cùng lý do với Nominatim (M4)   Không áp dụng (quyết định kiến trúc)   Chuyển DEFERRED
   2026-11-26   M5-005, M5-007, M5-009   Viết `src/features/routes/computeRoute.ts` (gọi OSRM thật, DRIVE số liệu thật, TWO_WHEELER/WALK ước tính có ghi chú, TRANSIT báo lỗi rõ, cache 10 phút), nối vào `place-detail.tsx` (thẻ khoảng cách, đủ trạng thái loading/denied/error/success)   Script Node gọi OSRM thật cho cả 4 phương tiện + 2 ca lỗi — đúng kỳ vọng; `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14)   **Chưa kiểm tra trên thiết bị thật** — cần chủ dự án tự mở 1 địa điểm xem số liệu khoảng cách
   2026-11-26   M5-005 (kiểm tra thật trên thiết bị + sửa lỗi, BUG-015)   Chủ dự án mở thật trên điện thoại: khoảng cách/thời gian hiện ra nhưng mất một lúc. Hỏi lại để xác định rõ nguyên nhân (giá trị sai hay chỉ chậm hiển thị) → xác định là chậm hiển thị do xin GPS lại từ đầu mỗi lần mở màn hình mới. Sửa bằng cách gộp `useCurrentLocation` thành `CurrentLocationProvider` dùng chung 1 lần cho cả phiên, đổi tên file `.ts` → `.tsx` (cần JSX)   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14, cập nhật `withProviders` trong smoke test)   Chủ dự án xác nhận lại trên thiết bị thật — nhanh hơn ("được rồi"). M5-005/BUG-015 đóng hoàn toàn
+  2026-11-27   M6-001..006, 010   Viết bộ lập lịch trình xác định (`src/features/planner/generateItinerary.ts`, dùng lại `searchPlaces`/`computeRoute` có sẵn), nối vào `planner.tsx` (chọn điểm bắt đầu theo ID/vị trí hiện tại, ô địa chỉ đón người yêu khi bật tuỳ chọn) và viết lại `itinerary-result.tsx` hiển thị timeline thật (bỏ hoàn toàn mock data cho màn này)   Script Node gọi thật Nominatim+OSRM với toạ độ Hà Nội — sinh lịch trình 4 điểm hợp lệ đúng khung giờ; khung giờ hẹp trả về 0 điểm đúng như kỳ vọng (không bịa). `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14, cập nhật 2 smoke test)   Phát hiện xung đột thiết kế BUG-016 (đón người yêu trước vs private_places owner-only) — đã xử lý không cần đổi schema, xem mục 10. **Chưa kiểm tra trên thiết bị thật**
+  2026-11-27   M6-011 (một phần), M6-012   Thêm `parseVietnameseDate`/`combineDateAndTime`/`parseVndAmount` (`src/utils/datetime.ts`); nối "Xoá chặng" ở `itinerary-result.tsx` (tính lại thật qua OSRM cho các chặng sau); viết migration `date_plans`/`itinerary_stops` + RPC `save_date_plan` (ghi nguyên tử), `src/features/planner/savedItineraries.ts`, nối nút "Lưu lịch trình" thành lưu thật   Script Node gọi OSRM thật cho 2 ca xoá chặng (xoá giữa, xoá đầu) — tính lại đúng giờ/tuyến. `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14, cập nhật 1 smoke test)   **Chưa áp dụng migration lên Supabase thật, chưa kiểm tra lưu thật** — cần chủ dự án chạy migration mới (việc U-011)
+  2026-11-27   M6-012 (kiểm tra thật, việc U-011)   Chủ dự án chạy migration `20261127000001_date_plans.sql` qua SQL Editor; Claude test trực tiếp RPC `save_date_plan` + RLS qua REST API (tài khoản test có sẵn), 1 chặng đón người yêu + 2 chặng hoạt động   RPC → **HTTP 200**; tự đọc lại `date_plans`/`itinerary_stops` → **HTTP 200, đúng dữ liệu** (kể cả chặng đón người yêu lưu địa chỉ NULL đúng thiết kế); RPC với `couple_id` lạ → **HTTP 400 `not_couple_member`**; tài khoản thứ 3 đọc/ghi dữ liệu Couple A → **0 dòng / HTTP 400** (RLS + guard chặn đúng)   U-011 và M6-012 chuyển DONE hoàn toàn
+  2026-11-27   M6-001 (kiểm tra thật trên thiết bị + sửa lỗi, BUG-017)   Chủ dự án test thật: chọn "Vị trí hiện tại" ở Planner, đã cấp quyền vị trí nhưng vẫn báo không lấy được vị trí. Hỏi lại qua AskUserQuestion để xác định rõ nguyên nhân (quyền/treo/lỗi dù đã cấp quyền) → xác định `getCurrentPositionAsync` lỗi dù đã có quyền (GPS yếu/dịch vụ định vị hệ thống chậm). Kiểm tra type definition thật của `expo-location@58.0.22` đã cài (không đoán từ bộ nhớ, theo AGENTS.md) trước khi dùng `getLastKnownPositionAsync`. Sửa: thêm fallback lấy vị trí đã biết gần nhất trước khi báo lỗi hẳn; thêm nút "Thử lấy vị trí lại" vào Planner (trước đây chỉ Khám phá/Chi tiết địa điểm có)   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14)   **Chưa xác nhận lại trên thiết bị thật** sau khi sửa
+  2026-11-27   M6-011 (hoàn thành toàn bộ)   Thêm "Thêm chặng" (`findMoreCandidates` trong `generateItinerary.ts` — tìm thêm địa điểm thật gần chặng cuối, loại trùng + loại theo điều cần tránh) và "Sắp xếp lại" (nút lên/xuống, dùng lại đúng hàm tính lại tuyến/giờ đã viết cho "xoá chặng") ở `itinerary-result.tsx`. Thêm cảnh báo khi chỉnh sửa khiến lịch trình kết thúc muộn hơn giờ đã chọn   2 script Node độc lập gọi OSRM/Nominatim thật — tìm thêm địa điểm đúng (loại trùng, sắp theo khoảng cách); logic sắp xếp lại rà tay 2 trường hợp (đổi lên/đổi xuống) đều đúng, dùng chung hàm đã kiểm chứng ở xoá chặng. `tsc --noEmit`/`expo lint`/`npm test` đều PASS (14/14)   M6-011 chuyển DONE hoàn toàn. **Chưa kiểm tra trên thiết bị thật**
+  2026-11-27   M7-004, M7-005 (một phần)   Viết `src/features/planner/datePlans.ts` (đọc danh sách + chi tiết lịch trình thật, chỉ select); viết lại `dates.tsx` bỏ hoàn toàn mock, chia sắp tới/đã qua theo `starts_at` thật; thêm màn `date-plan-detail.tsx` (chỉ đọc); nối thẻ "Kế hoạch sắp tới" ở Home đọc dữ liệu thật; xoá các export mock lịch trình không còn dùng khỏi `mock-data.ts`   2 script Node gọi thật REST API Supabase (dùng lại lịch trình test đã tạo ở M6-012) — embed `itinerary_stops(count)` đúng, đọc chi tiết 3 chặng đúng thứ tự. `tsc --noEmit`/`expo lint`/`npm test` đều PASS (15/15, thêm 1 smoke test)   M7-004 DONE; M7-005 mới hiển thị trạng thái, chưa có hành động đổi. **Chưa kiểm tra trên thiết bị thật**
+  2026-11-27   M7-005 (hoàn thành code)   Viết migration `20261127000002_date_plan_status.sql` (RPC `update_date_plan_status`, security definer, kiểm tra thành viên Couple), thêm `updateDatePlanStatus` vào `datePlans.ts`, nối 2 nút "Đánh dấu đã hoàn thành"/"Huỷ lịch trình" (có xác nhận) vào `date-plan-detail.tsx`   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (15/15)   **Chưa áp dụng migration lên Supabase thật, chưa kiểm tra đổi trạng thái thật** — cần chủ dự án chạy migration mới (việc U-012)
+  2026-11-27   M7-005, U-012 (kiểm tra thật)   Chủ dự án chạy migration `20261127000002_date_plan_status.sql` qua SQL Editor; Claude test trực tiếp RPC `update_date_plan_status` qua REST API   Đổi `draft` → `completed` → **HTTP 204**, đọc lại đúng (`status`/`version` tăng đúng); trạng thái không hợp lệ → **HTTP 400 `invalid_status`**; `plan_id` không tồn tại → **HTTP 400 `plan_not_found`**; tài khoản thứ 3 thử đổi lịch trình Couple A → **HTTP 400 `not_couple_member`**, xác nhận trạng thái không bị đổi   M7-005 và U-012 chuyển DONE hoàn toàn
 
 ## 9. Lịch sử thay đổi phạm vi (Change Log)
 
@@ -879,6 +1092,8 @@ cần đến.
   BUG-013   M5: blueprint ngụ ý dùng thư viện bản đồ gốc (native), nhưng `react-native-maps` trên Android bắt buộc Google Maps SDK — gặp lại đúng vấn đề billing của BUG-012 ở cấp project GCP, không chỉ riêng từng API   Nghiêm trọng (thay đổi công nghệ cốt lõi)   **Đã xác nhận 2026-11-26** (qua AskUserQuestion) — dùng WebView + Leaflet.js + tile OpenStreetMap công khai thay vì `react-native-maps`. Lý do chọn WebView thay vì MapLibre (lựa chọn mượt hơn nhưng cần custom dev client): giữ được quy trình Expo Go hiện tại, không bắt chủ dự án học quy trình build mới.   M5-001, M5-002
   BUG-014   M5: Google Routes API (kế hoạch gốc cho thời gian di chuyển) cũng cần billing như BUG-012. Thay bằng OSRM (máy chủ demo công khai) nhưng máy chủ này chỉ thực sự tính tuyến cho ô tô — gọi thử thật bằng curl với 3 profile `driving`/`walking`/`cycling` cùng toạ độ đều trả về y hệt `distance`/`duration`   Trung bình (giới hạn dữ liệu, không phải lỗi app)   **Đã xác nhận 2026-11-26** (qua AskUserQuestion) — dùng số liệu tuyến ô tô làm ƯỚC TÍNH cho xe máy/đi bộ, có `isEstimate: true` + `note` giải thích rõ trong UI; không bịa số liệu rẽ tuyến riêng. Phương tiện công cộng (TRANSIT) báo lỗi rõ ràng, không hỗ trợ.   M5-003, M5-005, M5-007
   BUG-015   Chủ dự án báo (test thật trên điện thoại): mở một địa điểm ở tab Khám phá, cả khoảng cách lẫn thời gian di chuyển đều mất một lúc mới hiển thị ở màn chi tiết   Trung bình   **Đã xác nhận, sửa và kiểm tra lại thật 2026-11-26** — nguyên nhân thật: `useCurrentLocation()` được gọi độc lập ở cả `explore.tsx` và `place-detail.tsx`, mỗi lần một màn hình mới mount lại tự xin GPS từ đầu (dù Khám phá vừa lấy xong vài giây trước) — việc lấy GPS thật (`getCurrentPositionAsync`) luôn mất vài giây, không phải lỗi logic tính toán. Đã sửa: chuyển `useCurrentLocation` thành `CurrentLocationProvider` dùng chung (Context), chỉ xin GPS **một lần** cho cả phiên dùng app (sau khi đăng nhập + ghép Couple), các màn hình sau đó dùng lại vị trí đã có sẵn thay vì xin lại. Chủ dự án xác nhận lại trên thiết bị thật — nhanh hơn, đóng bug hoàn toàn.   M5-005
+  BUG-016   M6: blueprint mục 5.2 yêu cầu lấy "địa chỉ người yêu" khi bật `pickupPartnerFirst`, nhưng `private_places` được thiết kế owner-only từ M3 (BUG-011) — người yêu không đọc được địa chỉ của nhau dù cùng Couple, đúng chủ đích bảo vệ riêng tư   Trung bình (xung đột thiết kế, không phải lỗi runtime)   **Đã xử lý 2026-11-27** — không phá vỡ thiết kế owner-only (không đổi schema, không thêm quyền đọc chéo). Giải pháp: người tạo lịch trình tự nhập địa chỉ đón ngay trong form Planner cho một lần tạo lịch trình (không lưu lại, không chia sẻ) — về bản chất là họ tự gõ một địa chỉ họ biết, không phải đọc dữ liệu riêng tư của người yêu. Không cần hỏi lại chủ dự án vì không làm giảm quyền riêng tư đã có, chỉ thêm cách nhập thủ công cho một tính năng mới.   M6-006
+  BUG-017   Chủ dự án báo (test thật trên điện thoại): chọn "Vị trí hiện tại" ở Planner, đã cấp quyền vị trí nhưng vẫn báo "không lấy được vị trí", không tạo được lịch trình   Trung bình   **Đã xác nhận + sửa 2026-11-27** — hỏi lại xác định rõ: quyền đã cấp (không phải lỗi quyền), `getCurrentPositionAsync` vẫn lỗi (thường do tín hiệu GPS yếu trong nhà hoặc dịch vụ định vị hệ thống chậm/tắt — xác nhận bằng tài liệu chính thức expo-location bản cài đặt thật, SDK 58.22). Đã sửa 2 việc: (1) thêm bước thử `getLastKnownPositionAsync` (vị trí đã biết gần nhất của máy, vẫn là vị trí thật) trước khi báo lỗi hẳn; (2) thêm nút "Thử lấy vị trí lại" ngay trong form Planner (trước đây màn này không có nút thử lại dù Khám phá/Chi tiết địa điểm đã có).   M6-001
 
 ## 11. Kết quả kiểm tra gần nhất
 
@@ -912,6 +1127,10 @@ cần đến.
   2026-11-18   M4-004/005 (kiểm tra thật trên thiết bị)   Chủ dự án mở app qua Expo Go trên điện thoại Android thật, xin quyền vị trí, chọn danh mục "Café"   **PASS — hiện đúng địa điểm thật** (AHA Cafe, Trang Cafe, Cafe 15, Cafe Năng... kèm địa chỉ đầy đủ), xác nhận bằng ảnh chụp màn hình thật   M4-004/005 chuyển DONE
   2026-11-26   Test logic `computeRoute` (script Node độc lập, gọi OSRM thật với toạ độ Hà Nội) — 4 phương tiện + 2 ca lỗi (toạ độ không hợp lệ, quá xa)   PASS — tất cả đúng kỳ vọng (DRIVE số liệu thật, TWO_WHEELER/WALK có `isEstimate: true`, TRANSIT báo lỗi)   Phát hiện thật: OSRM demo server trả cùng số liệu cho cả 3 profile driving/walking/cycling
   2026-11-26   `npx tsc --noEmit`, `npx expo lint`, `npm test` (sau khi thêm `computeRoute.ts` + nối vào `place-detail.tsx`)   PASS (14/14, 0 lỗi lint)   Sửa 1 cảnh báo lint thật (`@typescript-eslint/array-type`) và 1 lỗi lint thật (`react-hooks/set-state-in-effect`, sửa bằng `queueMicrotask` theo đúng mẫu đã dùng trước đó)
+  2026-11-27   Test logic `generateItinerary`/xoá chặng (2 script Node độc lập, gọi thật Nominatim + OSRM với toạ độ Hà Nội)   PASS — sinh lịch trình 4 điểm hợp lệ đúng khung giờ, khung giờ hẹp trả về 0 điểm đúng kỳ vọng; xoá chặng giữa/chặng đầu tính lại đúng giờ và tuyến   Không có lỗi phát sinh
+  2026-11-27   Migration `supabase/migrations/20261127000001_date_plans.sql` — chủ dự án chạy qua SQL Editor; Claude test trực tiếp RPC `save_date_plan` + RLS qua REST API (tài khoản test có sẵn)   **PASS toàn bộ** — RPC ghi đúng (1 chặng đón + 2 chặng hoạt động), tự đọc lại đúng dữ liệu, chặng "đón người yêu" lưu địa chỉ NULL đúng thiết kế riêng tư, chặn đúng `couple_id` không phải thành viên (HTTP 400), RLS chặn đúng tài khoản thứ 3 đọc/ghi (0 dòng, HTTP 400)   M6-012 xác nhận DONE hoàn toàn
+  2026-11-27   `datePlans.ts` (M7-004) — 2 script Node gọi thật REST API Supabase: query embed `itinerary_stops(count)`, đọc chi tiết 1 lịch trình + stops   **PASS toàn bộ** — embed count trả đúng (3), đọc chi tiết đúng 3 chặng theo thứ tự `sequence`   Dùng lại lịch trình test đã tạo ở bước kiểm tra M6-012
+  2026-11-27   Migration `supabase/migrations/20261127000002_date_plan_status.sql` — chủ dự án chạy qua SQL Editor; Claude test trực tiếp RPC `update_date_plan_status` qua REST API (4 ca: hợp lệ, trạng thái sai, plan không tồn tại, tài khoản không liên quan)   **PASS toàn bộ** — đổi trạng thái thật thành công (`version` tăng đúng), cả 3 ca còn lại đều bị chặn đúng (HTTP 400 với mã lỗi rõ ràng)   M7-005 xác nhận DONE hoàn toàn
 
 Các loại kiểm tra cần phân biệt: - Lint. - Typecheck. - Unit test. -
 Integration test. - Build. - Chạy trên Android emulator/thiết bị thật. -
@@ -945,24 +1164,42 @@ Ghi các quyết định quan trọng để Claude ở phiên sau không tự th
   2026-11-18   Máy chủ dự án: chạy `npm run start`/`npx expo` bằng PowerShell (qua `npm.cmd`/`npx.cmd`), KHÔNG dùng Git Bash làm terminal chạy dev server   Git Bash (MINGW64) trên máy này giới hạn cứng 3200 file mở cùng lúc (`ulimit -n`/`ulimit -Hn` đều 3200, không nâng được) — Metro bundler crash `EMFILE` khi project đủ lớn. PowerShell mặc định chặn file `.ps1` (execution policy) nên phải gọi `.cmd` thẳng thay vì `npm`/`npx` trơn.   Nếu PowerShell cũng gặp EMFILE sau này, cài Watchman (watchman.github.io) là giải pháp triệt để hơn, chưa cần thiết lúc này
   2026-11-26   `npm run dev` chạy `expo start --tunnel ngrok` (thêm script cố định vào `package.json`)   Chủ dự án yêu cầu để lần sau không phải gõ lại lệnh dài; tunnel ngrok là cách duy nhất quét QR ổn định được xác nhận trên mạng của chủ dự án   Chủ dự án chạy `npm run dev` thay vì `npm start` khi cần quét QR qua điện thoại
   2026-11-26   M5: dùng OSRM (máy chủ demo công khai `router.project-osrm.org`) thay Google Routes API cho khoảng cách/thời gian di chuyển (BUG-014), gọi trực tiếp từ app như Nominatim (M4), không qua Edge Function   Chủ dự án xác nhận qua AskUserQuestion; OSRM không cần API key bí mật nên không cần giấu sau server   `src/features/routes/computeRoute.ts`; DRIVE là số liệu thật duy nhất, TWO_WHEELER/WALK là ước tính có ghi chú rõ, TRANSIT không hỗ trợ — không tự đổi cách xử lý này nếu chưa có provider mới hỗ trợ đa phương tiện thật
+  2026-11-27   M6: bộ lập lịch trình KHÔNG dùng ngân sách (`budgetVnd`) để lọc/ước tính chi phí từng điểm   OpenStreetMap không có dữ liệu giá/rating cho hầu hết địa điểm (đã biết từ M4) — không bịa giá để "làm cho có vẻ hoạt động"   Ngân sách người dùng nhập chỉ hiển thị lại để tham khảo; nếu cần lọc theo ngân sách thật, phải có nguồn dữ liệu giá khác (chưa có kế hoạch)
+  2026-11-27   M6: "đón người yêu trước" dùng địa chỉ người tạo TỰ NHẬP trong form (không lưu, không đọc `private_places` của người yêu) — xem BUG-016   Giữ nguyên thiết kế owner-only của `private_places` (BUG-011); không cần đổi schema hay quyền đọc chéo để có tính năng này   Nếu sau này chủ dự án muốn lưu lại "địa chỉ đón" để dùng lại nhiều lần, cần thiết kế cơ chế chia sẻ có kiểm soát (ví dụ cờ "chia sẻ với người yêu" trên từng địa chỉ) — chưa làm, cần hỏi lại khi đó
+  2026-11-27   M6: ô "Điểm bắt đầu" trong Planner đổi từ chọn theo NHÃN sang chọn theo ID; thêm lựa chọn thật "Vị trí hiện tại" thay cho placeholder "Tự chọn điểm khác" chưa có hành động   Chọn theo nhãn bị lỗi khi 2 địa chỉ trùng tên; placeholder cũ không hoạt động thật (M3 chưa có M5 để lấy vị trí hiện tại, giờ đã có)   Không ảnh hưởng dữ liệu đã lưu, chỉ đổi cách chọn trong UI
+  2026-11-27   M6: `date_plans`/`itinerary_stops` dùng cột tiền hậu tố `_vnd` (bigint) thay vì `_minor` như `docs/DATABASE_SCHEMA.md` gợi ý   Khớp quy ước đã dùng xuyên suốt từ M3 (`couple_preferences.default_budget_vnd`) — không thêm tầng "minor unit" mới chỉ dùng ở 2 cột này   Mức độ nhỏ, Claude tự quyết theo CLAUDE.md, không cần hỏi lại
+  2026-11-27   M6: ghi `date_plans`/`itinerary_stops` CHỈ qua RPC `save_date_plan` (security definer), không có RLS policy insert trực tiếp cho client   Giống mẫu `create_couple`/`create_couple_invitation` — ghi nguyên tử 1 plan + nhiều stops trong 1 transaction, tránh ghi dở dang nếu lỗi giữa chừng   Nếu sau này cần client tự insert/update (ví dụ M7 sửa lịch trình), phải thêm RLS policy hoặc RPC mới tương ứng
+  2026-11-27   M6-011: ban đầu chỉ làm "xoá chặng" (tính lại tuyến/giờ thật qua OSRM), để "thêm chặng"/"sắp xếp lại thứ tự" pending   Xoá chặng là thao tác đơn giản nhất, giá trị cao nhất trong thời gian cho phép ban đầu; để pending theo yêu cầu chủ dự án ("cái nào chưa làm được thì để pending")   **Cập nhật cùng ngày**: đã làm nốt "thêm chặng" (tìm địa điểm thật gần chặng cuối) và "sắp xếp lại" (nút lên/xuống) — M6-011 nay đã DONE hoàn toàn, xem Work Log cùng ngày
+  2026-11-27   M7-004: tab "Lịch của chúng ta" chia sắp tới/đã qua theo so sánh `starts_at` với giờ hiện tại, KHÔNG theo `status`   Chưa có hành động nào để người dùng tự đổi `status` (xem M7-005 phần chưa làm) — nếu chia theo status, mọi lịch trình (luôn ở `draft`) sẽ rơi vào "sắp tới" kể cả đã diễn ra   Khi M7-005 có hành động đổi trạng thái thật, cần xem lại có nên kết hợp cả hai tiêu chí hay không
+  2026-11-27   M7-004: xoá các export mock lịch trình không còn dùng (`mockItineraries`, `mockUpcomingItinerary`, `mockItineraryStops`, `mockItineraryTotals`, type `MockItinerary`/`MockItineraryStop`) khỏi `src/constants/mock-data.ts`   Không còn màn hình nào tham chiếu sau khi `dates.tsx`/`index.tsx`/`itinerary-result.tsx` đã chuyển sang dữ liệu thật — xác nhận bằng grep toàn bộ `src/` trước khi xoá   Không ảnh hưởng chức năng nào đang hoạt động
 
 ## 13. Việc tiếp theo
 
 Claude luôn cập nhật tối đa 3 việc tiếp theo theo thứ tự ưu tiên:
 
-1.  **M5-006 (DEFERRED) — vẽ tuyến đường lên bản đồ**: hiện mới hiển thị
-    khoảng cách/thời gian dạng chữ, chưa vẽ polyline lên `LeafletMap`.
-    Có thể làm nếu chủ dự án muốn, không bắt buộc cho MVP.
-2.  **M2-008** (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị
-    thật khi có đủ thiết bị. Không chặn tiến độ các milestone khác.
-3.  **Milestone 6 — Planner logic và AI**: milestone tiếp theo sau khi
-    Milestone 5 coi như hoàn tất phần bắt buộc (M5-004/006 DEFERRED có
-    chủ đích, không chặn). Cần chủ dự án xác nhận chọn provider AI trước
-    khi bắt đầu (xem mục 7, 9 CLAUDE.md về chi phí API).
-3.  Lưu ý: Supabase free tier tự tạm dừng project sau một thời gian
-    không hoạt động — nếu lần sau quay lại thấy lỗi kết nối, kiểm tra
-    Dashboard xem project có đang "paused" không, bấm "Resume project"
-    là đủ (không mất dữ liệu).
+1.  **Chủ dự án tự mở app trên điện thoại thật** (`npm run dev`) để xác
+    nhận qua giao diện thật: (a) bản sửa BUG-017 (lấy vị trí hiện tại);
+    (b) tạo/sửa/lưu một lịch trình; (c) tab Lịch hẹn hiện đúng, mở chi
+    tiết và thử bấm "Đánh dấu đã hoàn thành"/"Huỷ lịch trình". Toàn bộ
+    M6+M7-004/005 đã kiểm tra PASS bằng script gọi API thật + REST API
+    với Supabase thật (xem mục 11), nhưng **chưa thử qua giao diện thật
+    trên thiết bị**.
+2.  **M6-007..009 (tích hợp AI)**: cần chủ dự án xác nhận chọn provider AI
+    (ví dụ OpenAI) trước khi bắt đầu — có thể phát sinh chi phí (CLAUDE.md
+    mục 8, 9). Phần deterministic planner đã xong hoàn toàn và hoạt động
+    độc lập, không bắt buộc phải có AI mới dùng được app.
+3.  **M7-001/002/003/006/007**: đồng bộ realtime giữa 2 thiết bị (Supabase
+    Realtime), xử lý xung đột cập nhật, lịch sử buổi hẹn và ghi chú sau
+    buổi hẹn — chưa làm.
+
+Việc khác (không nằm trong 3 ưu tiên nhưng cần nhớ):
+
+-   M5-006 (DEFERRED) — vẽ tuyến đường lên bản đồ, không bắt buộc cho MVP.
+-   M2-008 (DEFERRED) — chủ dự án tự thử luồng Couple trên 2 thiết bị thật
+    khi có đủ thiết bị.
+-   Supabase free tier tự tạm dừng project sau một thời gian không hoạt
+    động — nếu thấy lỗi kết nối, kiểm tra Dashboard xem project có đang
+    "paused" không, bấm "Resume project" là đủ (không mất dữ liệu).
 
 ## 14. Mẫu báo cáo cuối phiên
 

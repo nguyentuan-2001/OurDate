@@ -43,6 +43,7 @@ function RootNavigator() {
         <Stack.Screen name="preferences" />
         <Stack.Screen name="place-detail" />
         <Stack.Screen name="itinerary-result" options={{ presentation: 'card' }} />
+        <Stack.Screen name="date-plan-detail" />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !couple}>
         <Stack.Screen name="(onboarding)" />

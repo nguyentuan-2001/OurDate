@@ -1,15 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Link, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
-import { Card, EmptyState, Screen, Text } from '@/components/ui';
-import {
-  MOCK_DATA_LABEL,
-  mockItineraries,
-  mockUpcomingItinerary,
-  type MockItinerary,
-} from '@/constants/mock-data';
+import { Card, EmptyState, ErrorState, Loading, Screen, Text } from '@/components/ui';
+import { useCouple } from '@/features/couple/CoupleProvider';
+import { listDatePlans, type DatePlanSummary, type DatePlanStatus } from '@/features/planner/datePlans';
 import { useTheme } from '@/hooks/use-theme';
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -24,32 +20,69 @@ function buildMonthGrid(year: number, month: number) {
   return cells;
 }
 
-const statusLabel: Record<MockItinerary['status'], string> = {
-  planned: 'Sắp tới',
+const STATUS_LABEL: Record<DatePlanStatus, string> = {
+  draft: 'Nháp',
+  pending_confirmation: 'Chờ xác nhận',
+  confirmed: 'Sắp tới',
   completed: 'Đã hoàn thành',
   cancelled: 'Đã huỷ',
 };
 
+function formatDateVi(iso: string): string {
+  const date = new Date(iso);
+  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+}
+
+function formatTimeVi(iso: string): string {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 export default function DatesScreen() {
   const { colors, spacing, radius } = useTheme();
+  const { couple } = useCouple();
   const [segment, setSegment] = useState<'upcoming' | 'past'>('upcoming');
   const [displayedMonth, setDisplayedMonth] = useState(() => {
-    const base = mockUpcomingItinerary ? new Date(mockUpcomingItinerary.date) : new Date();
-    return new Date(base.getFullYear(), base.getMonth(), 1);
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [plans, setPlans] = useState<DatePlanSummary[]>([]);
+  const [loadState, setLoadState] = useState<'loading' | 'idle' | 'error'>('loading');
+  const [loadError, setLoadError] = useState<string | undefined>();
 
-  const markedDays = useMemo(() => new Set(mockItineraries.map((item) => new Date(item.date).getDate())), []);
-  const selectedDay = mockUpcomingItinerary ? new Date(mockUpcomingItinerary.date).getDate() : null;
-  const isSelectedMonth =
-    mockUpcomingItinerary &&
-    new Date(mockUpcomingItinerary.date).getMonth() === displayedMonth.getMonth() &&
-    new Date(mockUpcomingItinerary.date).getFullYear() === displayedMonth.getFullYear();
+  const refresh = useCallback(async () => {
+    if (!couple) {
+      setPlans([]);
+      setLoadState('idle');
+      return;
+    }
+    setLoadState('loading');
+    const result = await listDatePlans(couple.id);
+    if (result.error) {
+      setLoadError(result.error);
+      setLoadState('error');
+      return;
+    }
+    setPlans(result.plans ?? []);
+    setLoadState('idle');
+  }, [couple]);
 
-  const grid = buildMonthGrid(displayedMonth.getFullYear(), displayedMonth.getMonth());
+  useEffect(() => {
+    queueMicrotask(() => {
+      refresh();
+    });
+  }, [refresh]);
 
-  const results = mockItineraries.filter((item) =>
-    segment === 'upcoming' ? item.status === 'planned' : item.status !== 'planned',
+  const now = useMemo(() => new Date(), []);
+  const upcoming = plans.filter((plan) => new Date(plan.startsAt) >= now && plan.status !== 'cancelled');
+  const past = plans.filter((plan) => new Date(plan.startsAt) < now || plan.status === 'cancelled');
+  const results = segment === 'upcoming' ? upcoming : past;
+
+  const markedDays = useMemo(
+    () => new Set(plans.map((plan) => new Date(plan.startsAt).getDate())),
+    [plans],
   );
+  const grid = buildMonthGrid(displayedMonth.getFullYear(), displayedMonth.getMonth());
 
   function changeMonth(delta: number) {
     setDisplayedMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
@@ -61,7 +94,7 @@ export default function DatesScreen() {
         <View style={{ gap: spacing.xs }}>
           <Text variant="title">Lịch hẹn ♡</Text>
           <Text variant="caption" color="textSecondary">
-            {MOCK_DATA_LABEL} — đồng bộ hai thiết bị qua Supabase ở Milestone 7
+            Lịch trình thật đã lưu từ tab AI Date
           </Text>
         </View>
 
@@ -120,27 +153,15 @@ export default function DatesScreen() {
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {grid.map((day, index) => {
-              const isSelected = isSelectedMonth && day === selectedDay;
-              const isMarked = day !== null && markedDays.has(day) && isSelectedMonth;
+              const isMarked = day !== null && markedDays.has(day);
               return (
                 <View key={index} style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 4 }}>
                   {day !== null ? (
-                    <View
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 14,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: isSelected ? colors.primarySoft : 'transparent',
-                        borderWidth: isSelected ? 1.5 : 0,
-                        borderColor: colors.primary,
-                      }}
-                    >
-                      <Text variant="bodySmall" color={isSelected ? 'primary' : 'textPrimary'}>
+                    <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text variant="bodySmall" color="textPrimary">
                         {day}
                       </Text>
-                      {isMarked && !isSelected ? (
+                      {isMarked ? (
                         <View
                           style={{
                             position: 'absolute',
@@ -160,57 +181,56 @@ export default function DatesScreen() {
           </View>
         </View>
 
-        <FlatList
-          data={results}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.xxxl }}
-          ListEmptyComponent={
-            <EmptyState
-              icon="calendar-outline"
-              title="Không có lịch hẹn nào"
-              description="Lịch trình bạn tạo ở tab AI Date sẽ xuất hiện tại đây."
-            />
-          }
-          renderItem={({ item }) => {
-            const CardInner = (
-              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: radius.md,
-                    backgroundColor: colors.primarySoft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons
-                    name={item.status === 'cancelled' ? 'close-circle-outline' : 'heart'}
-                    size={18}
-                    color={colors.primary}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text variant="bodyMedium">{item.title} ♡</Text>
-                  <Text variant="caption" color="textSecondary">
-                    {item.date} · {item.stopCount} địa điểm
-                  </Text>
-                  <Text variant="caption" color={item.status === 'cancelled' ? 'danger' : 'success'}>
-                    {statusLabel[item.status]}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.primary} />
-              </Card>
-            );
-            return item.id === mockUpcomingItinerary?.id ? (
-              <Link href="/itinerary-result" asChild>
-                <Pressable>{CardInner}</Pressable>
-              </Link>
-            ) : (
-              CardInner
-            );
-          }}
-        />
+        {loadState === 'loading' ? (
+          <Loading />
+        ) : loadState === 'error' ? (
+          <ErrorState title="Không tải được lịch hẹn" description={loadError} onRetry={refresh} />
+        ) : (
+          <FlatList
+            data={results}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.xxxl }}
+            ListEmptyComponent={
+              <EmptyState
+                icon="calendar-outline"
+                title="Không có lịch hẹn nào"
+                description="Lịch trình bạn tạo và lưu ở tab AI Date sẽ xuất hiện tại đây."
+              />
+            }
+            renderItem={({ item }) => (
+              <Pressable onPress={() => router.push({ pathname: '/date-plan-detail', params: { id: item.id } })}>
+                <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: radius.md,
+                      backgroundColor: colors.primarySoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons
+                      name={item.status === 'cancelled' ? 'close-circle-outline' : 'heart'}
+                      size={18}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="bodyMedium">{item.title} ♡</Text>
+                    <Text variant="caption" color="textSecondary">
+                      {formatDateVi(item.startsAt)} {formatTimeVi(item.startsAt)} · {item.stopCount} địa điểm
+                    </Text>
+                    <Text variant="caption" color={item.status === 'cancelled' ? 'danger' : 'success'}>
+                      {STATUS_LABEL[item.status]}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                </Card>
+              </Pressable>
+            )}
+          />
+        )}
       </View>
 
       <Pressable

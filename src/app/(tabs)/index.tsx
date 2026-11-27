@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert, FlatList, Image, Pressable, Share, View } from 'react-native';
 
 import { Button, Card, EmptyState, Screen, Text } from '@/components/ui';
 import { CoupleIllustration } from '@/components/illustrations/CoupleIllustration';
-import { MOCK_DATA_LABEL, mockPlaces, mockUpcomingItinerary } from '@/constants/mock-data';
+import { MOCK_DATA_LABEL, mockPlaces } from '@/constants/mock-data';
 import { useCouple } from '@/features/couple/CoupleProvider';
+import { listDatePlans, type DatePlanSummary } from '@/features/planner/datePlans';
 import { useTheme } from '@/hooks/use-theme';
+
+const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -15,10 +19,39 @@ function getGreeting() {
   return 'Chào buổi tối,';
 }
 
+function formatDateBadge(iso: string) {
+  const date = new Date(iso);
+  return {
+    weekday: WEEKDAY_SHORT[date.getDay()],
+    day: String(date.getDate()).padStart(2, '0'),
+    month: `Th${date.getMonth() + 1}`,
+  };
+}
+
+function formatTimeRange(startsAt: string, endsAt: string | null) {
+  const start = new Date(startsAt);
+  const startLabel = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+  if (!endsAt) return startLabel;
+  const end = new Date(endsAt);
+  const endLabel = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
+  return `${startLabel} - ${endLabel}`;
+}
+
 export default function HomeScreen() {
   const { colors, spacing, radius } = useTheme();
   const { couple, createInvite } = useCouple();
   const isWaitingForPartner = !!couple && couple.memberCount < 2;
+  const [upcomingPlan, setUpcomingPlan] = useState<DatePlanSummary | null>(null);
+
+  useEffect(() => {
+    if (!couple) return;
+    queueMicrotask(async () => {
+      const result = await listDatePlans(couple.id);
+      const now = new Date();
+      const next = (result.plans ?? []).find((plan) => new Date(plan.startsAt) >= now && plan.status !== 'cancelled');
+      setUpcomingPlan(next ?? null);
+    });
+  }, [couple]);
 
   async function handleShareInvite() {
     const result = await createInvite();
@@ -107,43 +140,41 @@ export default function HomeScreen() {
 
         <View style={{ gap: spacing.sm }}>
           <Text variant="subtitle">Kế hoạch sắp tới</Text>
-          {mockUpcomingItinerary ? (
-            <Link href="/dates" asChild>
-              <Pressable>
-                <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                  <View
-                    style={{
-                      width: 48,
-                      height: 56,
-                      borderRadius: radius.md,
-                      backgroundColor: colors.primarySoft,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Text variant="caption" color="primary">
-                      T7
-                    </Text>
-                    <Text variant="title" color="primary">
-                      08
-                    </Text>
-                    <Text variant="caption" color="textSecondary">
-                      Th11
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text variant="bodyMedium">{mockUpcomingItinerary.title} ♡</Text>
-                    <Text variant="bodySmall" color="textSecondary">
-                      14:00 - 20:00
-                    </Text>
-                    <Text variant="caption" color="textSecondary">
-                      {mockUpcomingItinerary.stopCount} địa điểm · ~500.000đ · {MOCK_DATA_LABEL}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color={colors.primary} />
-                </Card>
-              </Pressable>
-            </Link>
+          {upcomingPlan ? (
+            <Pressable onPress={() => router.push({ pathname: '/date-plan-detail', params: { id: upcomingPlan.id } })}>
+              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <View
+                  style={{
+                    width: 48,
+                    height: 56,
+                    borderRadius: radius.md,
+                    backgroundColor: colors.primarySoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text variant="caption" color="primary">
+                    {formatDateBadge(upcomingPlan.startsAt).weekday}
+                  </Text>
+                  <Text variant="title" color="primary">
+                    {formatDateBadge(upcomingPlan.startsAt).day}
+                  </Text>
+                  <Text variant="caption" color="textSecondary">
+                    {formatDateBadge(upcomingPlan.startsAt).month}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="bodyMedium">{upcomingPlan.title} ♡</Text>
+                  <Text variant="bodySmall" color="textSecondary">
+                    {formatTimeRange(upcomingPlan.startsAt, upcomingPlan.endsAt)}
+                  </Text>
+                  <Text variant="caption" color="textSecondary">
+                    {upcomingPlan.stopCount} địa điểm
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+              </Card>
+            </Pressable>
           ) : (
             <EmptyState
               icon="calendar-clear-outline"

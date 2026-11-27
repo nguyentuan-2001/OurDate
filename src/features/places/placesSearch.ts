@@ -140,3 +140,64 @@ export async function searchPlaces(params: SearchParams): Promise<{ items?: Plac
   searchCache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });
   return { items };
 }
+
+// M6: quy đổi một địa chỉ dạng chữ (ví dụ địa chỉ riêng tư người dùng tự
+// nhập ở M3) sang toạ độ thật, dùng để làm điểm bắt đầu/điểm đón cho bộ lập
+// lịch trình — cũng gọi Nominatim (vốn là dịch vụ geocode hai chiều), không
+// cần dịch vụ riêng. Cache lâu hơn tìm kiếm thường (24h) vì địa chỉ hiếm khi
+// đổi trong một phiên lập kế hoạch.
+const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const geocodeCache = new Map<
+  string,
+  { expiresAt: number; result: { latitude: number; longitude: number; formattedAddress: string } }
+>();
+
+export async function geocodeAddress(
+  address: string,
+): Promise<{ result?: { latitude: number; longitude: number; formattedAddress: string }; error?: string }> {
+  const trimmed = address.trim();
+  if (!trimmed) {
+    return { error: 'Vui lòng nhập địa chỉ.' };
+  }
+  if (trimmed.length > MAX_QUERY_LENGTH) {
+    return { error: 'Địa chỉ quá dài.' };
+  }
+
+  const cacheKey = trimmed.toLowerCase();
+  const cached = geocodeCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { result: cached.result };
+  }
+
+  const url = new URL(NOMINATIM_BASE_URL);
+  url.searchParams.set('q', trimmed);
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('countrycodes', 'vn');
+  url.searchParams.set('limit', '1');
+
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), {
+      headers: { 'User-Agent': USER_AGENT_HEADER_VALUE, Accept: 'application/json' },
+    });
+  } catch {
+    return { error: 'Không kết nối được tới nguồn dữ liệu địa chỉ, vui lòng thử lại.' };
+  }
+
+  if (!response.ok) {
+    return { error: 'Nguồn dữ liệu địa chỉ đang gặp sự cố, vui lòng thử lại sau.' };
+  }
+
+  const raw = (await response.json()) as Record<string, unknown>[];
+  if (raw.length === 0) {
+    return { error: 'Không tìm thấy địa chỉ này trên bản đồ — vui lòng kiểm tra lại hoặc nhập chi tiết hơn.' };
+  }
+
+  const result = {
+    latitude: Number(raw[0].lat),
+    longitude: Number(raw[0].lon),
+    formattedAddress: String(raw[0].display_name ?? trimmed),
+  };
+  geocodeCache.set(cacheKey, { expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS, result });
+  return { result };
+}

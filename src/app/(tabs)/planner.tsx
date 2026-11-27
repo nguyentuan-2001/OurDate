@@ -5,15 +5,21 @@ import { Switch, View } from 'react-native';
 import { CatHeartIllustration } from '@/components/illustrations/CatHeartIllustration';
 import { Button, Chip, FieldCard, Input, Screen, Text } from '@/components/ui';
 import { interestOptions, transportOptions } from '@/constants/mock-data';
+import { geocodeAddress } from '@/features/places/placesSearch';
+import { useCurrentLocation } from '@/features/places/useCurrentLocation';
+import { generateItinerary, type GeoPoint } from '@/features/planner/generateItinerary';
 import { usePreferences, type TransportMode } from '@/features/preferences/PreferencesProvider';
 import { useTheme } from '@/hooks/use-theme';
+import { parseVietnameseDate } from '@/utils/datetime';
 import { formatVnd } from '@/utils/format';
 
-const CUSTOM_START_POINT = 'Tự chọn điểm khác';
+const CURRENT_LOCATION_OPTION_ID = null;
+const CURRENT_LOCATION_LABEL = 'Vị trí hiện tại';
 
 export default function PlannerScreen() {
   const { colors, spacing } = useTheme();
   const { privatePlaces, preferences, isLoading: isLoadingPreferences } = usePreferences();
+  const currentLocation = useCurrentLocation();
 
   const [date, setDate] = useState('08/11/2026');
   const [startTime, setStartTime] = useState('14:00');
@@ -21,18 +27,19 @@ export default function PlannerScreen() {
   const [budget, setBudget] = useState('500.000đ');
   const [radiusKm, setRadiusKm] = useState('15');
   const [transportMode, setTransportMode] = useState<TransportMode>('TWO_WHEELER');
-  const [startPoint, setStartPoint] = useState<string>(CUSTOM_START_POINT);
-  const [pickupPartnerFirst, setPickupPartnerFirst] = useState(true);
+  const [startPointId, setStartPointId] = useState<string | null>(CURRENT_LOCATION_OPTION_ID);
+  const [pickupPartnerFirst, setPickupPartnerFirst] = useState(false);
+  const [pickupAddress, setPickupAddress] = useState('');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(['food']);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     if (isLoadingPreferences) return;
     queueMicrotask(() => {
       setRadiusKm(String(preferences.radiusKm));
       setTransportMode(preferences.transportMode);
-      setStartPoint(privatePlaces[0]?.label ?? CUSTOM_START_POINT);
       if (preferences.budgetVnd) {
         setBudget(`${formatVnd(preferences.budgetVnd)}đ`);
       }
@@ -41,7 +48,10 @@ export default function PlannerScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoadingPreferences]);
 
-  const startPointOptions = [...privatePlaces.map((place) => place.label), CUSTOM_START_POINT];
+  const startPointOptions = [
+    { id: CURRENT_LOCATION_OPTION_ID, label: CURRENT_LOCATION_LABEL },
+    ...privatePlaces.map((place) => ({ id: place.id, label: place.label })),
+  ];
 
   function toggleInterest(value: string) {
     setSelectedInterests((prev) =>
@@ -49,13 +59,106 @@ export default function PlannerScreen() {
     );
   }
 
-  function handleSubmit() {
-    if (!date.trim() || !startTime.trim() || !endTime.trim()) {
-      setError('Vui lòng nhập ngày, giờ bắt đầu và giờ kết thúc.');
+  async function resolveStartPoint(): Promise<{ point?: GeoPoint; error?: string }> {
+    if (startPointId === CURRENT_LOCATION_OPTION_ID) {
+      if (currentLocation.status !== 'granted' || currentLocation.latitude === null || currentLocation.longitude === null) {
+        return { error: currentLocation.errorMessage ?? 'Chưa xác định được vị trí hiện tại, vui lòng thử lại.' };
+      }
+      return { point: { latitude: currentLocation.latitude, longitude: currentLocation.longitude } };
+    }
+    const place = privatePlaces.find((item) => item.id === startPointId);
+    if (!place) {
+      return { error: 'Không tìm thấy điểm bắt đầu đã chọn.' };
+    }
+    const geocoded = await geocodeAddress(place.address);
+    if (!geocoded.result) {
+      return { error: `Không xác định được toạ độ cho "${place.label}": ${geocoded.error}` };
+    }
+    return { point: { latitude: geocoded.result.latitude, longitude: geocoded.result.longitude } };
+  }
+
+  async function handleSubmit() {
+    const parsedDate = parseVietnameseDate(date);
+    if (!parsedDate) {
+      setError('Ngày đi không hợp lệ, vui lòng nhập theo định dạng ngày/tháng/năm (ví dụ 08/11/2026).');
       return;
     }
+    if (!startTime.trim() || !endTime.trim()) {
+      setError('Vui lòng nhập giờ bắt đầu và giờ kết thúc.');
+      return;
+    }
+    if (selectedInterests.length === 0) {
+      setError('Vui lòng chọn ít nhất một sở thích.');
+      return;
+    }
+    if (pickupPartnerFirst && !pickupAddress.trim()) {
+      setError('Vui lòng nhập địa chỉ đón người yêu, hoặc tắt tuỳ chọn "Đón người yêu trước".');
+      return;
+    }
+
     setError(undefined);
-    router.push('/itinerary-result');
+    setIsGenerating(true);
+
+    const startResolution = await resolveStartPoint();
+    if (!startResolution.point) {
+      setIsGenerating(false);
+      setError(startResolution.error);
+      return;
+    }
+
+    let pickupPoint: GeoPoint | null = null;
+    if (pickupPartnerFirst) {
+      const geocoded = await geocodeAddress(pickupAddress);
+      if (!geocoded.result) {
+        setIsGenerating(false);
+        setError(`Không xác định được địa chỉ đón người yêu: ${geocoded.error}`);
+        return;
+      }
+      pickupPoint = { latitude: geocoded.result.latitude, longitude: geocoded.result.longitude };
+    }
+
+    const radiusKmValue = Number(radiusKm);
+    const { itinerary, error: generateError } = await generateItinerary(
+      {
+        startTime,
+        endTime,
+        transportMode,
+        radiusKm: radiusKmValue,
+        interests: selectedInterests,
+        avoid: preferences.avoidPreferences,
+      },
+      startResolution.point,
+      pickupPoint,
+    );
+
+    setIsGenerating(false);
+
+    if (!itinerary) {
+      setError(generateError ?? 'Không tạo được lịch trình, vui lòng thử lại.');
+      return;
+    }
+
+    router.push({
+      pathname: '/itinerary-result',
+      params: {
+        itinerary: JSON.stringify(itinerary),
+        meta: JSON.stringify({
+          date,
+          parsedDate,
+          startTime,
+          endTime,
+          transportMode,
+          budget,
+          radiusKm: radiusKmValue,
+          interests: selectedInterests,
+          avoid: preferences.avoidPreferences,
+          pickupPartnerFirst,
+          originType: startPointId === CURRENT_LOCATION_OPTION_ID ? 'current_location' : 'private_location',
+          originPrivateLocationId: startPointId,
+          startPoint: startResolution.point,
+        }),
+      },
+    });
   }
 
   const transportIcon =
@@ -76,13 +179,7 @@ export default function PlannerScreen() {
         </View>
 
         <View style={{ gap: spacing.sm }}>
-          <FieldCard
-            icon="calendar-outline"
-            label="Ngày đi"
-            value={date}
-            onChangeText={setDate}
-            errorText={error}
-          />
+          <FieldCard icon="calendar-outline" label="Ngày đi" value={date} onChangeText={setDate} />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ flex: 1 }}>
               <FieldCard
@@ -149,10 +246,10 @@ export default function PlannerScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {startPointOptions.map((option) => (
               <Chip
-                key={option}
-                label={option}
-                selected={startPoint === option}
-                onPress={() => setStartPoint(option)}
+                key={option.id ?? CURRENT_LOCATION_LABEL}
+                label={option.label}
+                selected={startPointId === option.id}
+                onPress={() => setStartPointId(option.id)}
               />
             ))}
           </View>
@@ -161,36 +258,74 @@ export default function PlannerScreen() {
               Bạn chưa có địa chỉ riêng tư nào — vào Cài đặt → Địa chỉ riêng tư để thêm.
             </Text>
           ) : null}
+          {startPointId === CURRENT_LOCATION_OPTION_ID &&
+          (currentLocation.status === 'denied' || currentLocation.status === 'error') ? (
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="caption" color="danger">
+                {currentLocation.errorMessage}
+              </Text>
+              <Button label="Thử lấy vị trí lại" variant="ghost" onPress={currentLocation.retry} />
+            </View>
+          ) : null}
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flex: 1, paddingRight: spacing.md }}>
-            <Text variant="bodyMedium">Đón người yêu trước</Text>
-            <Text variant="caption" color="textSecondary">
-              Người tạo lịch trình sẽ đi đón người còn lại trước khi bắt đầu.
-            </Text>
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flex: 1, paddingRight: spacing.md }}>
+              <Text variant="bodyMedium">Đón người yêu trước</Text>
+              <Text variant="caption" color="textSecondary">
+                Người tạo lịch trình sẽ đi đón người còn lại trước khi bắt đầu.
+              </Text>
+            </View>
+            <Switch
+              value={pickupPartnerFirst}
+              onValueChange={setPickupPartnerFirst}
+              trackColor={{ false: colors.border, true: colors.primary }}
+            />
           </View>
-          <Switch
-            value={pickupPartnerFirst}
-            onValueChange={setPickupPartnerFirst}
-            trackColor={{ false: colors.border, true: colors.primary }}
-          />
+          {pickupPartnerFirst ? (
+            <>
+              <Input
+                label="Địa chỉ đón người yêu"
+                placeholder="Ví dụ: 123 Lê Lợi, Quận 1, TP.HCM"
+                value={pickupAddress}
+                onChangeText={setPickupAddress}
+              />
+              <Text variant="caption" color="textSecondary">
+                Địa chỉ riêng tư hiện chỉ chủ sở hữu mới xem được, nên bạn tự nhập điểm đón ở đây cho lần tạo
+                lịch trình này — Our Date không lưu lại hay chia sẻ với ai khác.
+              </Text>
+            </>
+          ) : null}
         </View>
 
         <Input
           label="Ghi chú (tuỳ chọn)"
-          placeholder="Điều cần tránh, mong muốn thêm..."
+          placeholder="Mong muốn thêm, ghi chú cho buổi hẹn..."
           value={notes}
           onChangeText={setNotes}
           multiline
           numberOfLines={3}
         />
+        <Text variant="caption" color="textSecondary">
+          Điều cần tránh được lấy từ Cài đặt → Sở thích & lịch trình.
+        </Text>
 
-        <Button label="Tạo lịch trình bằng AI ✨" onPress={handleSubmit} />
+        {error ? (
+          <Text variant="caption" color="danger">
+            {error}
+          </Text>
+        ) : null}
+
+        <Button
+          label={isGenerating ? 'Đang tạo lịch trình...' : 'Tạo lịch trình ✨'}
+          onPress={handleSubmit}
+          disabled={isGenerating}
+        />
 
         <Text variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
-          Giao diện minh hoạ — lịch trình hiển thị là dữ liệu mẫu, chưa nối bộ lập lịch trình thật (Milestone
-          6).
+          Lịch trình dùng địa điểm thật từ OpenStreetMap và thời gian di chuyển thật/ước tính từ OSRM — phần
+          AI diễn giải/gợi ý thêm sẽ có ở bản cập nhật sau.
         </Text>
       </View>
     </Screen>

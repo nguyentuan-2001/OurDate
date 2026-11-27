@@ -11,6 +11,7 @@ import ExploreScreen from '../(tabs)/explore';
 import HomeScreen from '../(tabs)/index';
 import MemoriesScreen from '../(tabs)/memories';
 import PlannerScreen from '../(tabs)/planner';
+import DatePlanDetailScreen from '../date-plan-detail';
 import ItineraryResultScreen from '../itinerary-result';
 import CreateCoupleScreen from '../(onboarding)/create-couple';
 import OnboardingChoiceScreen from '../(onboarding)/index';
@@ -41,13 +42,12 @@ describe('Screen smoke tests (render without crashing, after UI redesign)', () =
   it('Planner renders key content', async () => {
     await render(withProviders(<PlannerScreen />));
     expect(screen.getByText('AI Date Planner ✨')).toBeTruthy();
-    expect(screen.getByText('Tạo lịch trình bằng AI ✨')).toBeTruthy();
+    expect(screen.getByText('Tạo lịch trình ✨')).toBeTruthy();
   });
 
-  it('ItineraryResult renders key content', async () => {
-    await render(<ItineraryResultScreen />);
-    expect(screen.getByText('Lịch trình gợi ý ♡')).toBeTruthy();
-    expect(screen.getByText('Lưu lịch trình')).toBeTruthy();
+  it('ItineraryResult renders empty state without a generated plan', async () => {
+    await render(withProviders(<ItineraryResultScreen />));
+    expect(screen.getByText('Chưa có lịch trình nào')).toBeTruthy();
   });
 
   it('Explore renders key content', async () => {
@@ -57,7 +57,7 @@ describe('Screen smoke tests (render without crashing, after UI redesign)', () =
   });
 
   it('Dates renders key content', async () => {
-    await render(<DatesScreen />);
+    await render(withProviders(<DatesScreen />));
     expect(screen.getByText('Lịch hẹn ♡')).toBeTruthy();
     expect(screen.getByText('Lịch của chúng ta')).toBeTruthy();
   });
@@ -98,5 +98,10 @@ describe('Screen smoke tests (render without crashing, after UI redesign)', () =
   it('PlaceDetail renders without a place param', async () => {
     await render(withProviders(<PlaceDetailScreen />));
     expect(screen.getByText('Không có dữ liệu địa điểm.')).toBeTruthy();
+  });
+
+  it('DatePlanDetail renders error state without an id param', async () => {
+    await render(withProviders(<DatePlanDetailScreen />));
+    expect(screen.getByText('Không tải được lịch trình')).toBeTruthy();
   });
 });

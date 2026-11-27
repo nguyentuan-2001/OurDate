@@ -38,14 +38,33 @@ export function CurrentLocationProvider({ children }: { children: ReactNode }) {
         longitude: position.coords.longitude,
         status: 'granted',
       });
+      return;
     } catch {
-      setState({
-        latitude: null,
-        longitude: null,
-        status: 'error',
-        errorMessage: 'Không lấy được vị trí hiện tại, vui lòng thử lại.',
-      });
+      // getCurrentPositionAsync có thể lỗi dù đã có quyền — thường do tín hiệu
+      // GPS yếu (trong nhà) hoặc dịch vụ định vị hệ thống đang tắt/chậm phản
+      // hồi. Thử lấy vị trí ĐÃ BIẾT gần nhất của máy (vẫn là vị trí thật của
+      // thiết bị, không phải bịa) trước khi báo lỗi hẳn.
     }
+    try {
+      const lastKnown = await Location.getLastKnownPositionAsync({});
+      if (lastKnown) {
+        setState({
+          latitude: lastKnown.coords.latitude,
+          longitude: lastKnown.coords.longitude,
+          status: 'granted',
+        });
+        return;
+      }
+    } catch {
+      // Bỏ qua — sẽ rơi xuống báo lỗi bên dưới.
+    }
+    setState({
+      latitude: null,
+      longitude: null,
+      status: 'error',
+      errorMessage:
+        'Không lấy được vị trí hiện tại (tín hiệu GPS yếu hoặc dịch vụ định vị của máy đang tắt) — vui lòng thử lại hoặc chọn một địa chỉ riêng tư làm điểm bắt đầu.',
+    });
   }, []);
 
   useEffect(() => {
