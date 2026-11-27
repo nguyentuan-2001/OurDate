@@ -48,7 +48,9 @@ export default function HomeScreen() {
     queueMicrotask(async () => {
       const result = await listDatePlans(couple.id);
       const now = new Date();
-      const next = (result.plans ?? []).find((plan) => new Date(plan.startsAt) >= now && plan.status !== 'cancelled');
+      const next = (result.plans ?? []).find(
+        (plan) => new Date(plan.startsAt) >= now && plan.status !== 'cancelled' && plan.status !== 'completed',
+      );
       setUpcomingPlan(next ?? null);
     });
   }, [couple]);

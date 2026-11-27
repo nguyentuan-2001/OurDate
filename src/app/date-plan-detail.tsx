@@ -3,9 +3,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { Button, Card, ErrorState, Loading, Screen, Text } from '@/components/ui';
+import { Button, Card, ErrorState, Input, Loading, Screen, Text } from '@/components/ui';
 import {
   getDatePlanDetail,
+  subscribeToDatePlanDetail,
+  updateDatePlanNotes,
   updateDatePlanStatus,
   type DatePlanDetail,
   type DatePlanStatus,
@@ -58,6 +60,10 @@ export default function DatePlanDetailScreen() {
   const [loadError, setLoadError] = useState<string | undefined>();
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | undefined>();
+  const [notesDraft, setNotesDraft] = useState('');
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [notesError, setNotesError] = useState<string | undefined>();
 
   const refresh = useCallback(async () => {
     if (!params.id) {
@@ -82,6 +88,23 @@ export default function DatePlanDetailScreen() {
     });
   }, [refresh]);
 
+  useEffect(() => {
+    if (!params.id) return;
+    const unsubscribe = subscribeToDatePlanDetail(params.id, refresh);
+    return unsubscribe;
+  }, [params.id, refresh]);
+
+  // Không ghi đè bản nháp ghi chú đang gõ dở khi dữ liệu tự tải lại (ví dụ
+  // do Realtime nhận thay đổi khác từ người yêu) — chỉ đồng bộ lại khi
+  // không đang chỉnh sửa, đúng yêu cầu blueprint "không âm thầm ghi đè".
+  useEffect(() => {
+    queueMicrotask(() => {
+      if (!isEditingNotes) {
+        setNotesDraft(plan?.notes ?? '');
+      }
+    });
+  }, [plan, isEditingNotes]);
+
   async function handleChangeStatus(status: DatePlanStatus) {
     if (!params.id) return;
     setStatusError(undefined);
@@ -100,6 +123,26 @@ export default function DatePlanDetailScreen() {
       { text: 'Không', style: 'cancel' },
       { text: 'Huỷ lịch trình', style: 'destructive', onPress: () => handleChangeStatus('cancelled') },
     ]);
+  }
+
+  async function handleSaveNotes() {
+    if (!params.id) return;
+    setNotesError(undefined);
+    setIsSavingNotes(true);
+    const result = await updateDatePlanNotes(params.id, notesDraft);
+    setIsSavingNotes(false);
+    if (result.error) {
+      setNotesError(result.error);
+      return;
+    }
+    setIsEditingNotes(false);
+    await refresh();
+  }
+
+  function handleCancelEditNotes() {
+    setNotesDraft(plan?.notes ?? '');
+    setIsEditingNotes(false);
+    setNotesError(undefined);
   }
 
   return (
@@ -172,6 +215,45 @@ export default function DatePlanDetailScreen() {
               </View>
             ))}
           </View>
+
+          <Card style={{ gap: spacing.sm }}>
+            <Text variant="bodySmall" color="textSecondary">
+              Ghi chú
+            </Text>
+            {isEditingNotes ? (
+              <>
+                <Input
+                  placeholder="Cảm nhận, lưu ý về buổi hẹn này..."
+                  value={notesDraft}
+                  onChangeText={setNotesDraft}
+                  multiline
+                  numberOfLines={3}
+                  errorText={notesError}
+                  maxLength={2000}
+                />
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label="Huỷ"
+                      variant="ghost"
+                      onPress={handleCancelEditNotes}
+                      disabled={isSavingNotes}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button label="Lưu ghi chú" onPress={handleSaveNotes} disabled={isSavingNotes} />
+                  </View>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text variant="bodyMedium" color={plan.notes ? 'textPrimary' : 'textSecondary'}>
+                  {plan.notes || 'Chưa có ghi chú nào.'}
+                </Text>
+                <Button label="Sửa ghi chú" variant="ghost" onPress={() => setIsEditingNotes(true)} />
+              </>
+            )}
+          </Card>
 
           {statusError ? (
             <Text variant="caption" color="danger">

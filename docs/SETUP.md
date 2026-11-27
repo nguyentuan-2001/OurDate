@@ -153,6 +153,108 @@ chỉ thực sự tính tuyến cho **ô tô**. Vì vậy ứng dụng xử lý 
 
 **Không cần bạn làm gì thêm cho mục này.**
 
+## Hướng dẫn cài đặt cho hai người (bạn và người yêu)
+
+Our Date được thiết kế cho **hai người dùng chung một "không gian"** (gọi
+là Couple trong app). Mỗi người cần làm các bước sau **trên điện thoại
+của chính mình**:
+
+### Người 1 (bạn — người tạo không gian)
+
+1.  Cài Expo Go, quét mã QR từ máy tính đang chạy `npm run dev` (xem Bước
+    3-4 ở trên).
+2.  Mở app → bấm **"Đăng ký"** → dùng email thật của bạn (không dùng
+    chung email với người yêu) → kiểm tra email để xác nhận tài khoản.
+3.  Sau khi đăng nhập, app sẽ hỏi **"Tạo không gian của chúng ta"** hoặc
+    **"Tôi có mã mời"** — chọn **Tạo không gian**, đặt tên tuỳ ý (ví dụ
+    tên hai bạn).
+4.  Ở màn Trang chủ, bấm **"Chia sẻ mã mời"** → gửi mã đó cho người yêu
+    (qua Zalo/Messenger/tin nhắn...). Mã có hạn dùng 7 ngày.
+
+### Người 2 (người yêu — người tham gia)
+
+1.  Cũng cần cài Expo Go và quét **cùng mã QR** từ máy tính của Người 1
+    (hai người dùng chung một bản app đang chạy thử, không cần cài đặt gì
+    khác trên máy tính).
+2.  Mở app → bấm **"Đăng ký"** → dùng email **khác** với email của Người
+    1 → kiểm tra email để xác nhận tài khoản.
+3.  Sau khi đăng nhập, chọn **"Tôi có mã mời"** → dán mã mời Người 1 vừa
+    gửi → bấm xác nhận.
+4.  Xong — cả hai điện thoại giờ cùng xem một dữ liệu chung (lịch trình,
+    sở thích...), mỗi người đăng nhập tài khoản riêng của mình.
+
+### Lưu ý khi test trên 2 điện thoại thật
+
+- Nếu hai điện thoại **cùng Wi-Fi** với máy tính: `npm run start` là đủ,
+  cả hai quét chung 1 mã QR.
+- Nếu một trong hai điện thoại ở mạng khác (4G, Wi-Fi khác...): dùng
+  `npm run dev` (chế độ tunnel) — cách này chạy được bất kể mạng nào,
+  nhưng tải chậm hơn một chút lúc mở app lần đầu.
+- Khi dùng tính năng tìm địa điểm gần đây hoặc lập lịch trình, mỗi điện
+  thoại cần tự cấp quyền vị trí khi được hỏi (quyền vị trí là riêng theo
+  từng máy, không dùng chung được).
+- Địa chỉ riêng tư (mục Cài đặt → Địa chỉ riêng tư) chỉ hiện cho đúng
+  người đã nhập — người yêu sẽ không tự xem được, đây là thiết kế bảo vệ
+  quyền riêng tư, không phải lỗi.
+
+## Build bản APK Android (từ lần thứ 2 trở đi)
+
+**Cập nhật 2026-11-27**: Lần đầu Claude đã làm sẵn các bước cấu hình một
+lần — tạo tài khoản Expo miễn phí (`tuan2k1tv`), tạo project EAS
+(`@tuan2k1tv/our-date`), và tạo file `eas.json` + các cấu hình liên quan
+trong `app.json` (package Android, project ID). **Các bước đó không cần
+làm lại.** Từ lần sau, mỗi khi muốn có một bản APK mới (sau khi code có
+thay đổi), chỉ cần lặp lại quy trình ngắn gọn dưới đây.
+
+### Khi nào cần build lại
+
+- Khi đã thử qua Expo Go (`npm run dev`) thấy ổn và muốn có bản cài đặt
+  thật, độc lập, không cần mở Expo Go mỗi lần.
+- Khi muốn gửi bản cài đặt cho người yêu dùng mà không cần họ cài Expo Go
+  hay quét QR từ máy tính.
+
+Không cần build lại chỉ để xem một thay đổi nhỏ về giao diện/logic khi
+vẫn đang phát triển — cứ dùng Expo Go (`npm run dev`) cho nhanh và miễn
+phí không giới hạn; chỉ build thật khi cần một bản "đóng gói" hoàn chỉnh.
+
+### Các bước
+
+1.  Mở terminal tại `d:\Game\OurDate`.
+2.  Kiểm tra đã đăng nhập Expo chưa:
+
+    ```bash
+    npx eas-cli whoami
+    ```
+
+    Nếu báo chưa đăng nhập, chạy `npx eas-cli login` và đăng nhập lại
+    (phiên đăng nhập có thể hết hạn sau thời gian dài không dùng).
+3.  Chạy lệnh build:
+
+    ```bash
+    npx eas-cli build --platform android --profile preview
+    ```
+
+4.  Đợi: thường 15-30 phút (gói miễn phí xếp hàng chờ ưu tiên thấp). Có
+    thể đóng terminal, build vẫn chạy trên máy chủ của Expo — xem tiến
+    trình tại `https://expo.dev/accounts/tuan2k1tv/projects/our-date`
+    (nhớ chọn đúng tài khoản **tuan2k1tv**, không phải
+    **tuan2k1tvs-team** — đây là 2 tài khoản khác nhau).
+5.  Khi xong, trang build hiện mã QR và link tải file `.apk`. Tải file đó
+    trên điện thoại Android và cài đè lên bản cũ (không cần gỡ bản cũ
+    trước — dữ liệu không mất vì vẫn dùng chung một project Supabase).
+
+### Giới hạn cần nhớ
+
+- Gói Expo miễn phí cho **15 lượt build Android/tháng**. Mỗi lần chạy lệnh
+  ở bước 3 tính là 1 lượt, kể cả khi build lỗi giữa chừng. Xem số lượt đã
+  dùng trong tháng ở trang "Usage" trên expo.dev (sidebar bên trái, tài
+  khoản `tuan2k1tv`).
+- Nếu hết lượt miễn phí trong tháng, phải đợi sang tháng sau hoặc nâng
+  cấp gói trả phí — **không tự nâng cấp/bật thanh toán nếu chưa hỏi chủ
+  dự án** (CLAUDE.md mục 8, 9).
+- Muốn build cho iOS sau này cần thêm tài khoản Apple Developer (phí hàng
+  năm) — chưa làm, cần hỏi và xác nhận trước khi tiến hành (M8-010).
+
 ## Xử lý sự cố thường gặp
 
 - **"Could not connect to development server"**: kiểm tra điện thoại và máy

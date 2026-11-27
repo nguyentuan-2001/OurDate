@@ -16,6 +16,7 @@ export type DatePlanSummary = {
   endsAt: string | null;
   transportMode: string;
   stopCount: number;
+  notes: string | null;
 };
 
 export type DatePlanStopDetail = {
@@ -33,13 +34,14 @@ export type DatePlanStopDetail = {
 
 export type DatePlanDetail = DatePlanSummary & {
   budgetVnd: number | null;
+  notes: string | null;
   stops: DatePlanStopDetail[];
 };
 
 export async function listDatePlans(coupleId: string): Promise<{ plans?: DatePlanSummary[]; error?: string }> {
   const { data, error } = await supabase
     .from('date_plans')
-    .select('id, title, status, starts_at, ends_at, transport_mode, itinerary_stops(count)')
+    .select('id, title, status, starts_at, ends_at, transport_mode, notes, itinerary_stops(count)')
     .eq('couple_id', coupleId)
     .order('starts_at', { ascending: true });
 
@@ -55,6 +57,7 @@ export async function listDatePlans(coupleId: string): Promise<{ plans?: DatePla
     endsAt: row.ends_at as string | null,
     transportMode: row.transport_mode as string,
     stopCount: Array.isArray(row.itinerary_stops) ? (row.itinerary_stops[0]?.count ?? 0) : 0,
+    notes: row.notes as string | null,
   }));
 
   return { plans };
@@ -63,7 +66,7 @@ export async function listDatePlans(coupleId: string): Promise<{ plans?: DatePla
 export async function getDatePlanDetail(planId: string): Promise<{ plan?: DatePlanDetail; error?: string }> {
   const { data: planRow, error: planError } = await supabase
     .from('date_plans')
-    .select('id, title, status, starts_at, ends_at, transport_mode, budget_vnd')
+    .select('id, title, status, starts_at, ends_at, transport_mode, budget_vnd, notes')
     .eq('id', planId)
     .maybeSingle();
 
@@ -95,6 +98,7 @@ export async function getDatePlanDetail(planId: string): Promise<{ plan?: DatePl
       endsAt: planRow.ends_at,
       transportMode: planRow.transport_mode,
       budgetVnd: planRow.budget_vnd,
+      notes: planRow.notes,
       stopCount: stopRows?.length ?? 0,
       stops: (stopRows ?? []).map((row) => ({
         id: row.id,
@@ -124,4 +128,70 @@ export async function updateDatePlanStatus(
     return { error: `Không cập nhật được trạng thái: ${error.message}` };
   }
   return {};
+}
+
+// M7-007: ghi chú buổi hẹn — 1 trường text tự do cho cả lịch trình, ghi
+// qua RPC riêng (giống updateDatePlanStatus), không có policy update trực
+// tiếp cho client.
+export async function updateDatePlanNotes(planId: string, notes: string): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('update_date_plan_notes', {
+    p_plan_id: planId,
+    p_notes: notes,
+  });
+  if (error) {
+    return { error: `Không lưu được ghi chú: ${error.message}` };
+  }
+  return {};
+}
+
+// M7-002: Realtime — khi một người tạo/sửa lịch trình, người còn lại thấy
+// thay đổi gần như tức thời (nếu đang mở đúng màn hình đó), không cần tự tải
+// lại. Nếu kênh realtime mất kết nối, màn hình vẫn dùng được bình thường —
+// dữ liệu đã tải lúc mở màn hình, và có thể tải lại thủ công qua nút "Thử
+// lại" khi có lỗi (xem dates.tsx/date-plan-detail.tsx).
+//
+// Dùng filter RLS sẵn có (date_plans_member_select/itinerary_stops_member_select,
+// xem 20261127000001_date_plans.sql) — Realtime Postgres Changes tự áp dụng
+// các policy này cho từng người đăng ký kênh, người không thuộc Couple sẽ
+// không nhận được sự kiện nào dù không lọc theo couple_id ở itinerary_stops.
+function debounce(fn: () => void, delayMs: number): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  return () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(fn, delayMs);
+  };
+}
+
+export function subscribeToDatePlanList(coupleId: string, onChange: () => void): () => void {
+  const debounced = debounce(onChange, 400);
+  const channel = supabase
+    .channel(`date-plans-list-${coupleId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'date_plans', filter: `couple_id=eq.${coupleId}` },
+      debounced,
+    )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'itinerary_stops' }, debounced)
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+export function subscribeToDatePlanDetail(planId: string, onChange: () => void): () => void {
+  const debounced = debounce(onChange, 400);
+  const channel = supabase
+    .channel(`date-plan-detail-${planId}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'date_plans', filter: `id=eq.${planId}` }, debounced)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'itinerary_stops', filter: `date_plan_id=eq.${planId}` },
+      debounced,
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }

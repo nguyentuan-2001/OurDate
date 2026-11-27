@@ -5,7 +5,12 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import { Card, EmptyState, ErrorState, Loading, Screen, Text } from '@/components/ui';
 import { useCouple } from '@/features/couple/CoupleProvider';
-import { listDatePlans, type DatePlanSummary, type DatePlanStatus } from '@/features/planner/datePlans';
+import {
+  listDatePlans,
+  subscribeToDatePlanList,
+  type DatePlanSummary,
+  type DatePlanStatus,
+} from '@/features/planner/datePlans';
 import { useTheme } from '@/hooks/use-theme';
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -73,9 +78,21 @@ export default function DatesScreen() {
     });
   }, [refresh]);
 
+  useEffect(() => {
+    if (!couple) return;
+    const unsubscribe = subscribeToDatePlanList(couple.id, refresh);
+    return unsubscribe;
+  }, [couple, refresh]);
+
   const now = useMemo(() => new Date(), []);
-  const upcoming = plans.filter((plan) => new Date(plan.startsAt) >= now && plan.status !== 'cancelled');
-  const past = plans.filter((plan) => new Date(plan.startsAt) < now || plan.status === 'cancelled');
+  // M7-006: "đã qua" gồm lịch trình đã đổi trạng thái hoàn thành/huỷ (dù
+  // chưa tới giờ hẹn), HOẶC đã quá giờ bắt đầu — kết hợp cả hai tiêu chí
+  // theo đúng ghi chú cần xem lại ở mục 12 sau khi M7-005 có hành động đổi
+  // trạng thái thật.
+  const isPast = (plan: DatePlanSummary) =>
+    plan.status === 'completed' || plan.status === 'cancelled' || new Date(plan.startsAt) < now;
+  const upcoming = plans.filter((plan) => !isPast(plan));
+  const past = plans.filter(isPast);
   const results = segment === 'upcoming' ? upcoming : past;
 
   const markedDays = useMemo(
@@ -224,6 +241,11 @@ export default function DatesScreen() {
                     <Text variant="caption" color={item.status === 'cancelled' ? 'danger' : 'success'}>
                       {STATUS_LABEL[item.status]}
                     </Text>
+                    {item.notes ? (
+                      <Text variant="caption" color="textSecondary" numberOfLines={1}>
+                        ♡ {item.notes}
+                      </Text>
+                    ) : null}
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={colors.primary} />
                 </Card>

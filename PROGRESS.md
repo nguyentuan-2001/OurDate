@@ -22,8 +22,8 @@
   Bản đồ                OpenStreetMap (WebView + Leaflet.js) + OSRM cho thời gian di chuyển — đổi từ Google Maps Platform do không có thẻ thanh toán (BUG-012)
   AI                    Provider có thể cấu hình (chưa tích hợp — cần chủ dự án xác nhận trước M6-007)
   Ngôn ngữ              Tiếng Việt
-  Trạng thái tổng thể   Milestone 1-5 đã DONE (trừ M2-008 tạm hoãn, M5-004/006 DEFERRED có chủ đích). Milestone 6: bộ lập lịch trình xác định đã DONE hoàn toàn (M6-001..006, 010, 011, 012); còn lại M6-007..009 (AI, cần chủ dự án chọn provider). Milestone 7: M7-004/005 DONE và xác nhận thật với Supabase (danh sách lịch hẹn + đổi trạng thái); đồng bộ/realtime (M7-001..003) và lịch sử/ghi chú (M7-006/007) chưa làm
-  Milestone hiện tại    M7 --- Đồng bộ và lịch sử (IN_PROGRESS)
+  Trạng thái tổng thể   Milestone 1-5 đã DONE (trừ M2-008 tạm hoãn, M5-004/006 DEFERRED có chủ đích). Milestone 6: bộ lập lịch trình xác định đã DONE hoàn toàn (M6-001..006, 010, 011, 012); còn lại M6-007..009 (AI, cần chủ dự án chọn provider). Milestone 7: M7-004/005 DONE; M7-001/002/003/006/007/008 DEFERRED theo yêu cầu chủ dự án (2026-11-27). Milestone 8: M8-001..005/007/011 DONE (hồi quy đầu-cuối thật + audit bảo mật + hướng dẫn 2 người); M8-006/008 BLOCKED (cần thiết bị/công cụ); M8-009/010 (build EAS) chờ chủ dự án xác nhận trước khi làm; M8-012 (tổng kết MVP) một phần — xem bảng 18 tiêu chí ở mục 4.
+  Milestone hiện tại    M8 --- Kiểm thử và build (IN_PROGRESS)
   Cập nhật gần nhất     2026-11-27
 
 > Claude phải thay các giá trị "chưa xác minh" sau khi kiểm tra
@@ -53,8 +53,8 @@ chứng kiểm tra. Nếu chưa chạy trên thiết bị thật, phải ghi rõ
   M4          Khám phá địa điểm                  `[x]`        Xong 2026-11-26, toàn bộ M4-001..009 đã kiểm tra thật với Supabase/thiết bị
   M5          Bản đồ và thời gian di chuyển      `[x]`        Xong 2026-11-26. M5-001/002/003/005/007/008/009 DONE và xác nhận thật trên thiết bị (kể cả sau khi sửa BUG-015); M5-004 DEFERRED (không cần server endpoint nữa), M5-006 DEFERRED (chưa vẽ tuyến lên bản đồ, không bắt buộc cho MVP)
   M6          Planner logic và AI                `[~]`        M6-001..006, 010, 011, 012 DONE (lập lịch trình xác định + xoá/thêm/sắp xếp lại chặng + lưu lịch trình, kiểm tra thật với Supabase); M6-007..009 (AI) chưa làm, cần chủ dự án chọn provider. Xem mục 4
-  M7          Đồng bộ và lịch sử                 `[~]`        M7-004/005 DONE và kiểm tra thật với Supabase (danh sách lịch hẹn + đổi trạng thái); M7-001/002/003/006/007/008 chưa làm
-  M8          Kiểm thử và build                  `[ ]`        
+  M7          Đồng bộ và lịch sử                 `[~]`        M7-001/002/004/005/007 DONE và xác nhận thật ở tầng dữ liệu; M7-006 DONE về code; M7-003/008 DEFERRED theo yêu cầu chủ dự án; M7-009 (ảnh kỷ niệm), M7-010 (rời Couple) là task MỚI phát hiện 2026-11-27 — đã xác nhận MVP từ 2026-11-11 nhưng chưa từng làm, cần chủ dự án xác nhận trước khi bắt đầu
+  M8          Kiểm thử và build                  `[~]`        M8-001..005/007/009/011 DONE; M8-006/008 BLOCKED (thiết bị/công cụ); M8-010 (iOS) chờ xác nhận; M8-012 một phần
 
 > Chỉ chuyển milestone sang DONE khi tất cả task bắt buộc trong
 > milestone đã DONE hoặc được chủ dự án chấp thuận DEFERRED.
@@ -827,9 +827,55 @@ lệnh kiểm tra, kết quả và ghi chú.
 
 ### M7 --- Đồng bộ và lịch sử
 
--   [ ] **M7-001 --- Đồng bộ dữ liệu lịch trình**
--   [ ] **M7-002 --- Realtime subscription**
--   [ ] **M7-003 --- Xử lý xung đột cập nhật**
+-   [x] **M7-001 --- Đồng bộ dữ liệu lịch trình**
+    -   Hoàn thành: 2026-11-27. Dữ liệu dùng chung qua Supabase + RLS (cả
+        hai đọc cùng dữ liệu) — nay có thêm cập nhật tức thời không cần
+        tải lại thủ công, xem M7-002.
+-   [x] **M7-002 --- Realtime subscription**
+    -   Hoàn thành: 2026-11-27 (quay lại làm sau khi tạm DEFERRED
+        2026-11-27 để ưu tiên M8 — chủ dự án yêu cầu "làm tiếp tính năng
+        bị thiếu" sau khi M8-009 xong).
+    -   Thay đổi: migration mới
+        `supabase/migrations/20261127000003_date_plans_realtime.sql`
+        (bật `date_plans`/`itinerary_stops` vào publication
+        `supabase_realtime` — không cần policy/grant mới, RLS select sẵn
+        có tự áp dụng cho Realtime theo tài liệu Supabase hiện hành:
+        "Postgres Changes authorizes every event against each
+        subscriber"); `src/features/planner/datePlans.ts` thêm
+        `subscribeToDatePlanList`/`subscribeToDatePlanDetail` (có
+        debounce 400ms tránh gọi lại nhiều lần liên tiếp khi 1 lần lưu
+        tạo ra nhiều sự kiện insert); nối vào `dates.tsx` và
+        `date-plan-detail.tsx` (subscribe khi có `couple`/`id`, tự
+        huỷ kênh khi rời màn hình).
+    -   Chủ dự án đã chạy migration `20261127000003_date_plans_realtime.sql`
+        qua Supabase SQL Editor (2026-11-27, việc U-013 hoàn thành).
+    -   **Đã kiểm tra thật ở tầng dữ liệu** (script Node, không chỉ đọc
+        code): đăng nhập tài khoản test thật, tạo 1 lịch trình thử, mở
+        kênh Realtime, gọi RPC `update_date_plan_status` → nhận được sự
+        kiện `UPDATE` qua kênh **dưới 1 giây** sau khi RPC chạy xong. Xác
+        nhận publication + RLS hoạt động đúng như kỳ vọng.
+    -   **Chưa xác minh qua giao diện thật trên 2 thiết bị** — tầng dữ
+        liệu đã PASS, nhưng chưa tự mở app thật trên 2 máy để xem màn
+        hình tự cập nhật (cần chủ dự án tự thử, xem M8-006).
+    -   **Dữ liệu thử nghiệm cần xoá**: script tạo 1 lịch trình tên
+        "Realtime verify test" (id `5c2664c6-f84c-4faa-b481-119456f24a66`,
+        trạng thái `cancelled`) trong Couple thật của tài khoản test —
+        đây KHÔNG phải dữ liệu của chủ dự án thật (chạy trên tài khoản
+        test `ourdate-test-a-...@mailinator.com`) nên không ảnh hưởng dữ
+        liệu cá nhân, nhưng cần dọn để Couple test luôn sạch cho các lần
+        kiểm tra sau. Chạy SQL sau qua Supabase SQL Editor nếu muốn xoá:
+        `delete from public.date_plans where id = '5c2664c6-f84c-4faa-b481-119456f24a66';`
+        (xoá luôn chặng liên quan nhờ `on delete cascade`).
+    -   Nếu kênh realtime mất kết nối, màn hình vẫn hoạt động bình
+        thường (tải dữ liệu lúc mở màn hình, có nút "Thử lại" khi lỗi) —
+        đúng yêu cầu blueprint "Nếu realtime không kết nối, vẫn có thể
+        tải lại dữ liệu từ database".
+-   [-] **M7-003 --- Xử lý xung đột cập nhật**
+    -   Vẫn DEFERRED (xem lại 2026-11-27 sau khi thêm M7-007 ghi chú —
+        vẫn chỉ là chỉnh sửa 1 trường tại một thời điểm, chưa phát sinh
+        luồng nhiều trường đồng thời cần `version`). Giữ nguyên quyết
+        định last-write-wins cho các RPC 1 trường (status, notes); cột
+        `version` vẫn tăng mỗi lần ghi để dùng nếu sau này cần.
 -   [x] **M7-004 --- Danh sách lịch hẹn**
     -   Hoàn thành: 2026-11-27.
     -   File: `src/features/planner/datePlans.ts` (`listDatePlans` — đọc
@@ -887,24 +933,224 @@ lệnh kiểm tra, kết quả và ghi chú.
         liên quan thử đổi trạng thái lịch trình của Couple A → **HTTP
         400 `not_couple_member`**, xác nhận trạng thái không hề bị đổi.
         M7-005 và việc U-012 chuyển DONE hoàn toàn.
--   [ ] **M7-006 --- Lịch sử buổi hẹn**
--   [ ] **M7-007 --- Ghi chú sau buổi hẹn**
--   [ ] **M7-008 --- Kiểm thử mất mạng và kết nối lại**
+-   [x] **M7-006 --- Lịch sử buổi hẹn**
+    -   Hoàn thành: 2026-11-27 (nâng cấp từ bản tối thiểu ở M7-004). Tab
+        "Đã qua" ở `dates.tsx` nay gộp đúng 2 tiêu chí: trạng thái
+        `completed`/`cancelled` (dù chưa tới giờ hẹn) **HOẶC** đã quá giờ
+        bắt đầu — giải quyết đúng câu hỏi để ngỏ ở mục 12 ("khi M7-005 có
+        hành động đổi trạng thái thật, cần xem lại có nên kết hợp cả hai
+        tiêu chí hay không"). Áp dụng cùng logic cho thẻ "Kế hoạch sắp
+        tới" ở Home (`index.tsx`) — không còn hiện lịch trình đã đánh dấu
+        hoàn thành như thể vẫn sắp tới.
+    -   Thêm xem trước ghi chú (1 dòng, có icon ♡) ngay trong thẻ danh
+        sách nếu lịch trình đã có ghi chú (M7-007).
+    -   Thay đổi: `src/features/planner/datePlans.ts` (`DatePlanSummary`
+        thêm `notes`, `listDatePlans` select thêm cột `notes`);
+        `dates.tsx`, `index.tsx`.
+    -   **Chưa kiểm tra trên dữ liệu thật** — theo yêu cầu "code tiếp đi,
+        test sau". Đã qua `tsc`/lint/test (13/13 PASS).
+-   [x] **M7-007 --- Ghi chú sau buổi hẹn**
+    -   Hoàn thành: 2026-11-27 (quay lại làm sau khi tạm DEFERRED —
+        cùng đợt với M7-001/002, chủ dự án yêu cầu "code tiếp tính năng
+        bị thiếu").
+    -   Thiết kế: 1 trường `notes` tự do cho CẢ lịch trình (không gắn
+        riêng từng chặng) — khớp `PRODUCT_SPEC.md` mục 6 ("ghi chú
+        ngắn") và `UI_DESIGN_SPEC.md` (màn chi tiết buổi hẹn có trường
+        "ghi chú"). Ghi qua RPC riêng `update_date_plan_notes` (cùng mẫu
+        bảo mật với `update_date_plan_status`) — không mở policy update
+        trực tiếp cho client; giới hạn 2000 ký tự; chuỗi rỗng tự lưu
+        thành `NULL`. Không kiểm tra `version` (xem M7-003 — quyết định
+        giữ nguyên last-write-wins cho thao tác 1 trường).
+    -   Thay đổi: migration mới
+        `supabase/migrations/20261127000004_date_plan_notes.sql` (thêm
+        cột `date_plans.notes`, hàm `update_date_plan_notes`);
+        `datePlans.ts` (`DatePlanDetail.notes`, `updateDatePlanNotes`);
+        `date-plan-detail.tsx` (thẻ "Ghi chú" — xem/sửa/lưu/huỷ, không
+        ghi đè bản nháp đang gõ dở nếu Realtime tự tải lại dữ liệu trong
+        lúc đang chỉnh sửa — đúng yêu cầu blueprint "không âm thầm ghi đè
+        thay đổi mới hơn").
+    -   Kiểm tra: `tsc --noEmit`/`expo lint`/`npm test` đều PASS (13/13).
+    -   Chủ dự án đã chạy migration `20261127000004_date_plan_notes.sql`
+        qua Supabase SQL Editor (2026-11-27, việc U-014 hoàn thành).
+    -   **Đã kiểm tra thật ở tầng dữ liệu** (script Node độc lập, tài
+        khoản test thật, không dùng dữ liệu của chủ dự án): ghi ghi chú
+        bình thường → đọc lại đúng nội dung + `version` tăng đúng; ghi
+        chuỗi rỗng/khoảng trắng → tự lưu thành `NULL` đúng thiết kế; ghi
+        chú quá 2000 ký tự → bị chặn đúng (`notes_too_long`); `plan_id`
+        không tồn tại → bị chặn đúng (`plan_not_found`). **7/7 PASS**.
+    -   **Chưa xác minh qua giao diện thật trên điện thoại** — tầng dữ
+        liệu đã PASS, còn phần UI (gõ ghi chú, bấm Lưu, xem người yêu có
+        thấy không) cần chủ dự án tự thử (xem M8-006).
+    -   Lịch trình thử "Notes verify test" (id
+        `6d7bb4e2-2cf5-4b6c-8a24-36840a4d51bf`) tạo trong Couple tài
+        khoản test — không phải dữ liệu thật của chủ dự án, có thể xoá
+        bằng `delete from public.date_plans where id = '6d7bb4e2-2cf5-4b6c-8a24-36840a4d51bf';`
+        nếu muốn dọn dẹp, không bắt buộc.
+-   [-] **M7-008 --- Kiểm thử mất mạng và kết nối lại**
+    -   **DEFERRED 2026-11-27** (theo yêu cầu chủ dự án) — gộp vào phạm
+        vi kiểm thử M8 nếu có thời gian.
+-   [ ] **M7-009 --- Ảnh kỷ niệm (Memories: upload ảnh, timeline, album)**
+    -   **Phát hiện khoảng trống khi rà soát lại 2026-11-27**: mục Change
+        Log ngày 2026-11-11 đã ghi rõ "ảnh kỷ niệm (upload photo)... CHÍNH
+        THỨC thuộc MVP" (mở rộng phạm vi M7), nhưng việc này chưa từng
+        được tách thành task ID cụ thể trong milestone M7 — chỉ nằm trong
+        Change Log, không nằm trong danh sách task chi tiết. Tab "Kỷ
+        niệm" hiện vẫn hiện "Chưa khả dụng trong bản demo"
+        (`src/app/(tabs)/memories.tsx`), đúng quy tắc không giả vờ có
+        chức năng thật — nhưng tính năng thật CHƯA được xây.
+    -   Phạm vi theo `docs/DATABASE_SCHEMA.md` mục 3.11/3.12: bảng
+        `memories` + `memory_media`, Supabase Storage **private bucket**
+        (không dùng public bucket cho ảnh riêng tư), RLS theo
+        couple_member. Theo `docs/UI_DESIGN_SPEC.md`: 3 tab con
+        (Timeline/Album/Địa điểm).
+    -   **Cần xác nhận trước khi làm** (CLAUDE.md mục 8, 9): bật Supabase
+        Storage là dịch vụ mới (có hạn mức miễn phí nhưng cần bật trong
+        project), cần xin thêm quyền camera/thư viện ảnh trên điện thoại.
+        Khối lượng việc tương đối lớn (ngang một milestone phụ) — nên hỏi
+        chủ dự án có muốn làm ngay hay để sau MVP trước khi bắt đầu.
+-   [ ] **M7-010 --- Rời Couple (leave_couple)**
+    -   **Phát hiện khoảng trống khi rà soát lại 2026-11-27**: cùng quyết
+        định MVP 2026-11-11 ở trên, nhưng cũng chưa có task ID riêng.
+        Hiện chưa có bất kỳ nút/hành động "rời couple" nào trong app (đã
+        grep toàn bộ `src/`, không có).
+    -   Phạm vi theo `docs/DATABASE_SCHEMA.md` mục 8/9: RPC
+        `leave_couple(...)` cập nhật membership, chặn quyền truy cập
+        ngay. **Câu hỏi mở chưa có câu trả lời** (chính
+        `DATABASE_SCHEMA.md` cũng ghi là câu hỏi mở): dữ liệu chung
+        (lịch trình, địa điểm đã lưu, kỷ niệm...) xử lý thế nào khi 1
+        người rời đi — xoá, giữ nguyên cho người còn lại, hay khoá lại?
+        Cần chủ dự án quyết định trước khi viết RPC, vì đây là hành vi
+        xoá/giữ dữ liệu không thể tự ý chọn (CLAUDE.md mục 8: không tự
+        thực hiện hành động phá huỷ dữ liệu mà chưa hỏi).
 
 ### M8 --- Kiểm thử và build
 
--   [ ] **M8-001 --- Kiểm thử luồng authentication**
--   [ ] **M8-002 --- Kiểm thử quyền Couple/RLS**
--   [ ] **M8-003 --- Kiểm thử tìm địa điểm**
--   [ ] **M8-004 --- Kiểm thử tính route**
--   [ ] **M8-005 --- Kiểm thử tạo và chỉnh sửa itinerary**
--   [ ] **M8-006 --- Kiểm thử đồng bộ Android/iOS**
--   [ ] **M8-007 --- Kiểm tra secret và bảo mật**
--   [ ] **M8-008 --- Kiểm tra layout nhiều kích thước**
--   [ ] **M8-009 --- Build Android preview**
+-   [x] **M8-001 --- Kiểm thử luồng authentication**
+    -   Hoàn thành: 2026-11-27. Script Node gọi thật REST API Supabase:
+        đăng nhập tài khoản đã xác nhận → nhận đúng access token. Luồng
+        đăng ký + xác nhận email qua Mailinator đã xác nhận nhiều lần
+        trước đó trong dự án (M2-004 — người dùng thật tự đăng ký; nhiều
+        lần sau đó tạo tài khoản test mới thành công cho M3/M4/M6/M7).
+    -   **Phát hiện thật khi test (không phải lỗi app)**: Supabase free
+        tier giới hạn số email xác nhận gửi ra mỗi giờ — thử tạo liên
+        tiếp 2 tài khoản mới trong vài giây bị chặn **HTTP 429
+        `over_email_send_rate_limit`**. Không ảnh hưởng người dùng thật
+        (chỉ 2 người, đăng ký một lần, cách nhau tự nhiên), chỉ ảnh hưởng
+        tốc độ script test tạo nhiều tài khoản liên tiếp.
+-   [x] **M8-002 --- Kiểm thử quyền Couple/RLS**
+    -   Hoàn thành: 2026-11-27. Script xác nhận: tài khoản thật thuộc
+        đúng 1 Couple, Couple có đúng 2 thành viên. Chặn RLS theo tài
+        khoản không liên quan đã được kiểm chứng nhiều lần trong suốt dự
+        án với bằng chứng HTTP cụ thể (0 dòng/HTTP 400) — xem M3-008,
+        M4-009, M6-012, M7-004/005 — không lặp lại trong lần này để tránh
+        tạo thêm tài khoản mới (xem phát hiện ở M8-001).
+-   [x] **M8-003 --- Kiểm thử tìm địa điểm**
+    -   Hoàn thành: 2026-11-27. Script gọi thật Nominatim, tìm "cafe" gần
+        Hà Nội → trả về địa điểm thật có tên và địa chỉ đầy đủ.
+-   [x] **M8-004 --- Kiểm thử tính route**
+    -   Hoàn thành: 2026-11-27. Script gọi thật OSRM giữa 2 toạ độ thật →
+        trả về khoảng cách/thời gian > 0.
+-   [x] **M8-005 --- Kiểm thử tạo và chỉnh sửa itinerary**
+    -   Hoàn thành: 2026-11-27. Script gọi RPC `save_date_plan` (tạo) rồi
+        `update_date_plan_status` (chỉnh sửa trạng thái) trên Couple thật
+        → cả hai đều thành công, đọc lại xác nhận đúng dữ liệu.
+    -   Toàn bộ M8-001..005 nằm trong 1 script hồi quy
+        (`m8-e2e-regression-v3.js`, không commit vào repo — chỉ chạy tạm
+        trong thư mục scratchpad) — tất cả **PASS**, không phát hiện lỗi
+        mới nào trong code hiện tại.
+-   [!] **M8-006 --- Kiểm thử đồng bộ Android/iOS**
+    -   **BLOCKED** — cần 2 thiết bị thật (1 Android + 1 iOS) để xác
+        nhận trực quan. Cùng tình trạng với M2-008 (chủ dự án chưa đủ
+        thiết bị). Dữ liệu chia sẻ qua Supabase + RLS đã xác nhận đúng ở
+        tầng dữ liệu (M8-002, M7-004/005) — chỉ còn thiếu xác nhận trực
+        quan trên 2 hệ điều hành khác nhau.
+-   [x] **M8-007 --- Kiểm tra secret và bảo mật**
+    -   Hoàn thành: 2026-11-27. Đã kiểm tra: `.env` không được track bởi
+        Git và chưa từng được commit (kiểm tra cả lịch sử Git); `.env.example`
+        chỉ có placeholder; không có `service_role` hay chuỗi giống API
+        key/JWT nào trong toàn bộ file đã track; biến `EXPO_PUBLIC_*` chỉ
+        dùng cho Supabase URL/anon key (đúng, được bảo vệ bằng RLS); các
+        biến bí mật (`GOOGLE_MAPS_SERVER_API_KEY`, `AI_API_KEY`,
+        `SUPABASE_DB_PASSWORD`) không được tham chiếu ở đâu trong
+        `src/` (không lọt vào bundle client); cả 9 bảng đều đã bật RLS;
+        cả 7 hàm RPC đều có `security definer` + `set search_path` tường
+        minh (chống search_path hijacking) và `grant execute` chỉ cho
+        role `authenticated` (không cho `anon`/`public`); không có policy
+        RLS kiểu `using (true)` cho phép truy cập không giới hạn; chỉ có
+        1 `console.warn` trong toàn bộ code app, không log dữ liệu nhạy
+        cảm.
+-   [!] **M8-008 --- Kiểm tra layout nhiều kích thước**
+    -   **BLOCKED** — cần kiểm tra trực quan trên nhiều kích thước màn
+        hình thật hoặc máy ảo; môi trường hiện tại không có công cụ chụp
+        màn hình/trình duyệt tự động để tự làm việc này. Chủ dự án cần
+        tự kiểm tra trên thiết bị của mình (màn hình nhỏ/lớn khác nhau
+        nếu có) hoặc xác nhận đủ dùng trên thiết bị hiện có.
+-   [x] **M8-009 --- Build Android preview**
+    -   Hoàn thành: 2026-11-27. Chủ dự án xác nhận muốn build Android
+        trước ("tôi muốn build android trước"), đã tạo tài khoản Expo mới
+        (`tuan2k1tv`, miễn phí, không cần thẻ) và đăng nhập trên máy qua
+        `npx eas-cli login` (xác thực qua trình duyệt, thành công).
+    -   Thay đổi: `app.json` (thêm `owner: "tuan2k1tv"`, thêm
+        `android.package: "com.ourdate.app"`, thêm `extra.eas.projectId`
+        do `eas init` tự ghi); `eas.json` mới (tạo bởi
+        `eas build:configure`, profile `preview` dùng
+        `distribution: internal` → theo tài liệu Expo hiện hành, profile
+        này tự xuất ra file `.apk` cài trực tiếp, không cần
+        `android.buildType` riêng).
+    -   Project EAS: `@tuan2k1tv/our-date`
+        (`https://expo.dev/accounts/tuan2k1tv/projects/our-date`), keystore
+        ký app được EAS tự sinh trên server (chưa có keytool cài local).
+    -   Kết quả: build `8a3e650b-438f-4649-a03e-bd7991893a7f` — trạng
+        thái `finished`, chạy từ 22:40:36 đến 23:06:41 (~26 phút, hàng
+        chờ miễn phí). File APK:
+        `https://expo.dev/artifacts/eas/5_92H74vXP0y2D_jwk8OOywTMFhm6d5U7rzPb2asSmg.apk`.
+        Đã dùng 1/15 lượt build Android miễn phí trong tháng.
+    -   **Chưa xác minh**: cài đặt và mở thật trên điện thoại Android —
+        cần chủ dự án tự tải file APK và cài thử (CLAUDE.md mục 10: không
+        tự nhận đã chạy thử trên thiết bị thật nếu chưa thực sự chạy).
 -   [ ] **M8-010 --- Build iOS preview**
--   [ ] **M8-011 --- Viết hướng dẫn cài đặt cho hai người**
--   [ ] **M8-012 --- Tổng kết nghiệm thu MVP**
+    -   Cùng lý do với M8-009; iOS build qua EAS còn cần thêm Apple
+        Developer account (có phí hàng năm) nếu muốn cài qua TestFlight —
+        chắc chắn cần hỏi trước.
+-   [x] **M8-011 --- Viết hướng dẫn cài đặt cho hai người**
+    -   Hoàn thành: 2026-11-27. Thêm mục "Hướng dẫn cài đặt cho hai
+        người (bạn và người yêu)" vào `docs/SETUP.md` — từng bước riêng
+        cho Người 1 (tạo không gian) và Người 2 (tham gia bằng mã mời),
+        kèm lưu ý về mạng Wi-Fi khác nhau và quyền vị trí riêng từng máy.
+-   [~] **M8-012 --- Tổng kết nghiệm thu MVP**
+    -   Một phần: 2026-11-27. Đối chiếu 18 tiêu chí nghiệm thu MVP theo
+        `OUR_DATE_BLUEPRINT.md` mục 12:
+
+        | # | Tiêu chí | Trạng thái |
+        |---|---|---|
+        | 1 | App chạy trên Android và iOS | Android: **đã xác nhận thật**. iOS: chỉ `expo export` bundling PASS, **chưa chạy trên thiết bị iOS thật** (không có iPhone) |
+        | 2 | Hai người tạo hai tài khoản riêng | **Đạt** — xác nhận thật (M2-004) |
+        | 3 | Hai người tham gia cùng một Couple | **Đạt** — xác nhận thật nhiều lần |
+        | 4 | Người ngoài Couple không đọc được dữ liệu riêng tư | **Đạt** — RLS xác nhận thật trên mọi bảng (M3-008, M4-009, M6-012, M7-004/005) |
+        | 5 | Hai người cấu hình được địa chỉ riêng | **Đạt** (M3) |
+        | 6 | Tạo lịch trình với ngày/giờ/ngân sách/phương tiện/sở thích | **Đạt** (M6-001) |
+        | 7 | Tìm địa điểm thật từ provider | **Đạt** — Nominatim (M4) |
+        | 8 | Xem địa điểm trên bản đồ | **Đạt** — xác nhận thật trên thiết bị (M5) |
+        | 9 | Thời gian di chuyển khi API hỗ trợ | **Đạt** — OSRM, có ghi chú ước tính khi không hỗ trợ trực tiếp (M5/M6) |
+        | 10 | Có timeline và tổng thời gian dự kiến | **Đạt** (M6-010) |
+        | 11 | Chỉnh sửa và lưu lịch trình | **Đạt** (M6-011/012) |
+        | 12 | Lịch trình đồng bộ giữa hai thiết bị | **Đạt về mặt code** — dữ liệu dùng chung qua Supabase+RLS, nay có thêm Realtime (M7-002, 2026-11-27) cập nhật tức thời; **chưa xác nhận trực quan trên 2 thiết bị thật** (M8-006 BLOCKED) |
+        | 13 | Đánh dấu lịch trình đã hoàn thành | **Đạt** — xác nhận thật (M7-005) |
+        | 14 | Xử lý loading/empty/error | **Đạt** — áp dụng nhất quán toàn app |
+        | 15 | Không có secret key trong repo/bundle | **Đạt** — xác nhận qua audit M8-007 |
+        | 16 | Có README hướng dẫn cài đặt | **Đạt** — `README.md` + `docs/SETUP.md` (vừa thêm hướng dẫn 2 người, M8-011) |
+        | 17 | Có `.env.example` + hướng dẫn lấy credential | **Đạt** |
+        | 18 | Dữ liệu demo phân biệt rõ với dữ liệu thật | **Đạt** cho các luồng chính (địa điểm/lịch trình) — tab Kỷ niệm và thời tiết/ngày kỷ niệm ở Trang chủ hiện "Chưa khả dụng trong bản demo" (không giả vờ có dữ liệu thật), đúng quy tắc này, nhưng **lưu ý**: Kỷ niệm (M7-009) đã được chủ dự án xác nhận CHÍNH THỨC thuộc MVP từ 2026-11-11 (ghi đè allowance "để sau MVP" ở blueprint mục 2.1) — xem khoảng trống mới phát hiện ở mục 4 (M7-009/010) |
+
+        **Cập nhật 2026-11-27**: 16/18 tiêu chí đạt hoàn toàn về code
+        (thêm #12 sau khi làm M7-002 Realtime), 2 tiêu chí chưa xác nhận
+        được vì thiếu thiết bị thật (#1 phần iOS, và #12 cần 2 thiết bị
+        thật để xác nhận trực quan — cùng chờ M8-006). **Đáng chú ý**:
+        tiêu chí #6 (tạo lịch trình) đã đạt mà KHÔNG cần AI — danh sách
+        18 tiêu chí không yêu cầu AI, nghĩa là MVP có thể coi là chấp
+        nhận được về chức năng cốt lõi ngay cả khi M6-007..009 (AI) chưa
+        làm. Chưa đánh dấu DONE hoàn toàn cho tới khi M8-006/008/010 được
+        giải quyết hoặc chủ dự án xác nhận chấp nhận bỏ qua.
 
 ------------------------------------------------------------------------
 
@@ -915,14 +1161,15 @@ lệnh kiểm tra, kết quả và ghi chú.
 
   Task ID   Công việc                              Người/điều kiện chờ   Bắt đầu
   --------- -------------------------------------- --------------------- ------------
-  M2-002    Viết migration bảng profiles/couples/couple_members/couple_invites   Claude (chỉ static review, chờ project thật để test)   2026-11-10
-  M2-003    Viết RLS policies cho 4 bảng trên       Claude (chỉ static review, chờ project thật để test)   2026-11-10
+  M8-012    Tổng kết nghiệm thu MVP (đang chờ các mục BLOCKED ở dưới)   Claude + chủ dự án   2026-11-27
 
 ## 6. Việc đang bị chặn
 
   Task ID   Nguyên nhân                        Cần ai làm gì?                              Cách gỡ
   --------- ----------------------------------- ------------------------------------------- ---------------------------------
-  Chưa có   ---                                 ---                                          ---
+  M8-006    Cần 2 thiết bị thật (1 Android + 1 iOS) để xác nhận trực quan việc đồng bộ dữ liệu   Chủ dự án — tự thử khi có đủ thiết bị, giống M2-008   Có đủ 2 thiết bị thì báo lại, Claude hướng dẫn từng bước kiểm tra
+  M8-008    Môi trường hiện tại không có công cụ chụp màn hình/trình duyệt tự động để tự kiểm tra nhiều kích thước màn hình   Chủ dự án — tự xem layout trên thiết bị của mình (các cỡ màn hình khác nhau nếu có)   Báo lại nếu thấy lỗi hiển thị cụ thể ở máy nào
+  M8-010    Build iOS qua EAS cần thêm Apple Developer account (phí hàng năm) — chưa được yêu cầu   Chủ dự án xác nhận có muốn build iOS và chấp nhận chi phí Apple Developer hay không   Chủ dự án xác nhận, Claude sẽ hướng dẫn từng bước
 
 ## 7. Việc cần chủ dự án thực hiện
 
@@ -942,6 +1189,8 @@ Claude ghi rõ các thao tác cần người dùng làm, ví dụ:
   U-010   Chạy migration mới `supabase/migrations/20261118000001_saved_places.sql` qua SQL Editor   **Hoàn thành** (2026-11-26)   Đã xác nhận bảng + RLS + ràng buộc unique hoạt động đúng (M4-009 PASS)
   U-011   Chạy migration mới `supabase/migrations/20261127000001_date_plans.sql` qua SQL Editor   **Hoàn thành** (2026-11-27)   Đã xác nhận bảng + RLS + RPC `save_date_plan` hoạt động đúng (M6-012 PASS)
   U-012   Chạy migration mới `supabase/migrations/20261127000002_date_plan_status.sql` qua SQL Editor   **Hoàn thành** (2026-11-27)   Đã xác nhận hàm `update_date_plan_status` hoạt động đúng, kể cả chặn sai (M7-005 PASS)
+  U-013   Chạy migration mới `supabase/migrations/20261127000003_date_plans_realtime.sql` qua SQL Editor (bật Realtime cho M7-002)   **Hoàn thành** (2026-11-27)   Claude đã kiểm tra thật bằng script — nhận sự kiện Realtime dưới 1 giây sau khi đổi trạng thái qua RPC
+  U-014   Chạy migration mới `supabase/migrations/20261127000004_date_plan_notes.sql` qua SQL Editor (thêm cột `notes` + hàm `update_date_plan_notes` cho M7-007)   **Hoàn thành** (2026-11-27)   Claude đã kiểm tra thật bằng script — 7/7 PASS (ghi/đọc đúng, chuỗi rỗng thành NULL, chặn đúng ghi chú quá dài và plan_id sai)
 
 Không yêu cầu người dùng tạo tài khoản/dịch vụ trước khi task thực sự
 cần đến.
@@ -1061,6 +1310,16 @@ cần đến.
   2026-11-27   M7-004, M7-005 (một phần)   Viết `src/features/planner/datePlans.ts` (đọc danh sách + chi tiết lịch trình thật, chỉ select); viết lại `dates.tsx` bỏ hoàn toàn mock, chia sắp tới/đã qua theo `starts_at` thật; thêm màn `date-plan-detail.tsx` (chỉ đọc); nối thẻ "Kế hoạch sắp tới" ở Home đọc dữ liệu thật; xoá các export mock lịch trình không còn dùng khỏi `mock-data.ts`   2 script Node gọi thật REST API Supabase (dùng lại lịch trình test đã tạo ở M6-012) — embed `itinerary_stops(count)` đúng, đọc chi tiết 3 chặng đúng thứ tự. `tsc --noEmit`/`expo lint`/`npm test` đều PASS (15/15, thêm 1 smoke test)   M7-004 DONE; M7-005 mới hiển thị trạng thái, chưa có hành động đổi. **Chưa kiểm tra trên thiết bị thật**
   2026-11-27   M7-005 (hoàn thành code)   Viết migration `20261127000002_date_plan_status.sql` (RPC `update_date_plan_status`, security definer, kiểm tra thành viên Couple), thêm `updateDatePlanStatus` vào `datePlans.ts`, nối 2 nút "Đánh dấu đã hoàn thành"/"Huỷ lịch trình" (có xác nhận) vào `date-plan-detail.tsx`   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (15/15)   **Chưa áp dụng migration lên Supabase thật, chưa kiểm tra đổi trạng thái thật** — cần chủ dự án chạy migration mới (việc U-012)
   2026-11-27   M7-005, U-012 (kiểm tra thật)   Chủ dự án chạy migration `20261127000002_date_plan_status.sql` qua SQL Editor; Claude test trực tiếp RPC `update_date_plan_status` qua REST API   Đổi `draft` → `completed` → **HTTP 204**, đọc lại đúng (`status`/`version` tăng đúng); trạng thái không hợp lệ → **HTTP 400 `invalid_status`**; `plan_id` không tồn tại → **HTTP 400 `plan_not_found`**; tài khoản thứ 3 thử đổi lịch trình Couple A → **HTTP 400 `not_couple_member`**, xác nhận trạng thái không bị đổi   M7-005 và U-012 chuyển DONE hoàn toàn
+  2026-11-27   M7-001/002/003/006/007/008 → DEFERRED theo yêu cầu chủ dự án; bắt đầu M8   Cập nhật bảng tiến độ, mục 4 (ghi rõ DEFERRED từng task), Change Log   Không chặn gì thêm, chuyển hẳn sang Milestone 8
+  2026-11-27   M8-007   Audit bảo mật/secret toàn bộ repo: `.env` không track + chưa từng commit, `.env.example` chỉ placeholder, không có `service_role`/chuỗi giống API key/JWT nào trong file đã track, biến bí mật không lọt vào `src/`, cả 9 bảng bật RLS, cả 7 hàm RPC có `security definer` + `search_path` tường minh + `grant execute` chỉ cho `authenticated`, không có policy `using (true)`   Toàn bộ **PASS**, không phát hiện vấn đề   M8-007 DONE
+  2026-11-27   M8-001..005   Script hồi quy đầu-cuối thật (đăng nhập, đọc Couple, tìm địa điểm Nominatim, tính route OSRM, tạo + đổi trạng thái lịch trình) chạy với tài khoản/Couple thật có sẵn — tránh tạo tài khoản mới sau khi phát hiện Supabase giới hạn email xác nhận/giờ (gặp HTTP 429 khi thử tạo 2 tài khoản liên tiếp)   Toàn bộ **PASS** — không phát hiện lỗi mới trong code hiện tại   M8-001..005 DONE; RLS cross-account không lặp lại test (đã có bằng chứng từ nhiều lần trước)
+  2026-11-27   M8-011   Thêm mục "Hướng dẫn cài đặt cho hai người" vào `docs/SETUP.md`   Không áp dụng (tài liệu)   M8-011 DONE
+  2026-11-27   M8-012 (một phần)   Đối chiếu 18 tiêu chí nghiệm thu MVP (`OUR_DATE_BLUEPRINT.md` mục 12) với trạng thái thật hiện tại   15/18 đạt hoàn toàn, 1 đạt một phần (#12 đồng bộ), 2 chưa xác nhận được (thiếu thiết bị iOS/2 máy)   Bảng chi tiết ở mục 4; chưa tổng kết DONE hoàn toàn
+  2026-11-27   M8-009   Chủ dự án xác nhận build Android trước; tạo tài khoản Expo (`tuan2k1tv`), `eas init` + `eas build:configure` (thêm `owner`/`android.package`/`extra.eas.projectId` vào `app.json`, tạo `eas.json`), chạy `eas build --platform android --profile preview`   Build `8a3e650b-...` → trạng thái `finished` (~26 phút), file APK tải được tại link artifact   M8-009 DONE; cài đặt thật trên điện thoại **chưa xác nhận**, cần chủ dự án tự thử
+  2026-11-27   M7-001/002 (quay lại làm)   Chủ dự án yêu cầu "làm tiếp tính năng bị thiếu" — chọn Realtime sync vì đã có đủ trong blueprint, không cần tài khoản/chi phí mới (khác AI, vốn cần xác nhận provider). Viết migration `20261127000003_date_plans_realtime.sql` (bật `date_plans`/`itinerary_stops` vào publication `supabase_realtime`); thêm `subscribeToDatePlanList`/`subscribeToDatePlanDetail` (debounce 400ms) vào `datePlans.ts`; nối vào `dates.tsx`/`date-plan-detail.tsx`   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (13/13) — không test nào thực sự mở kênh realtime (không có session đăng nhập giả lập trong smoke test, các guard `if (!couple)`/`if (!params.id)` đã ngăn gọi nhầm)   M7-001/002 chuyển DONE về code; **chưa áp dụng migration lên Supabase thật, chưa kiểm tra realtime trên 2 thiết bị** — cần chủ dự án chạy migration mới (việc U-013)
+  2026-11-27   U-013 (kiểm tra thật)   Chủ dự án báo đã chạy migration `20261127000003_date_plans_realtime.sql`; Claude viết script `verify-realtime.js` (dùng `@supabase/supabase-js` thật, không mock): đăng nhập tài khoản test, tạo 1 lịch trình tạm, mở kênh `postgres_changes`, gọi RPC `update_date_plan_status`   **PASS** — nhận đúng sự kiện `UPDATE` (`status: "cancelled"`) qua kênh dưới 1 giây sau khi RPC hoàn tất   U-013 và phần kiểm tra dữ liệu của M7-002 chuyển DONE hoàn toàn; còn lịch trình thử "Realtime verify test" cần dọn (SQL ghi ở mục 4)
+  2026-11-27   M7-006 (nâng cấp), M7-007 (mới)   Chủ dự án yêu cầu "code tiếp đi, test sau". Gộp tiêu chí sắp tới/đã qua theo cả `status` lẫn `starts_at` ở `dates.tsx`/`index.tsx`; thêm xem trước ghi chú trong thẻ danh sách. Viết migration `20261127000004_date_plan_notes.sql` (cột `date_plans.notes` + RPC `update_date_plan_notes`), thêm `updateDatePlanNotes`/`DatePlanDetail.notes` vào `datePlans.ts`, thêm thẻ "Ghi chú" (xem/sửa/lưu/huỷ, không ghi đè bản nháp đang gõ dở) vào `date-plan-detail.tsx`   `tsc --noEmit`/`expo lint`/`npm test` đều PASS (13/13)   M7-006/007 DONE về code theo đúng yêu cầu "test sau" — **chưa chạy migration mới trên Supabase thật (việc U-014), chưa kiểm tra sống**
+  2026-11-27   U-014 (kiểm tra thật)   Chủ dự án báo đã chạy migration `20261127000004_date_plan_notes.sql`; Claude viết script `verify-notes.js` test trực tiếp RPC `update_date_plan_notes` qua `@supabase/supabase-js` thật (4 ca)   **PASS toàn bộ (7/7)** — ghi chú thường đọc lại đúng + `version` tăng; chuỗi rỗng → `NULL`; quá 2000 ký tự → `notes_too_long`; `plan_id` sai → `plan_not_found`   U-014 và phần kiểm tra dữ liệu của M7-007 chuyển DONE hoàn toàn; còn lịch trình thử "Notes verify test" cần dọn (SQL ghi ở mục 4)
 
 ## 9. Lịch sử thay đổi phạm vi (Change Log)
 
@@ -1072,6 +1331,9 @@ cần đến.
   2026-11-11   Xác nhận: schema M2 dùng tên bảng/cột theo `docs/DATABASE_SCHEMA.md` nhưng CHƯA thêm status rời-couple/mã hoá (để dành M3/M7)   Chủ dự án chọn phương án "kết hợp tối thiểu"   Chủ dự án (qua AskUserQuestion 2026-11-11)
   2026-11-18   M2-008 (kiểm thử 2 tài khoản trên 2 thiết bị thật) chuyển DEFERRED, không chặn tiến độ các milestone sau   Chủ dự án hiện chưa đủ thiết bị (≥2 điện thoại/tài khoản thật)   Chủ dự án
   2026-11-18   Đổi nguồn dữ liệu địa điểm Milestone 4 từ Google Places API sang OpenStreetMap (Nominatim) — khác với OUR_DATE_BLUEPRINT.md và docs/API_INTEGRATION_SPEC.md mục 6 (đều ghi Google)   Google bắt buộc thẻ thanh toán để bật API, chủ dự án không có thẻ. Ban đầu định dùng Overpass API nhưng các mirror công khai đều chặn/không ổn định từ môi trường của Claude — đổi sang Nominatim (dịch vụ chính thức OSM Foundation), đã test thật thành công.   Chủ dự án (qua AskUserQuestion 2026-11-18)
+  2026-11-27   M7-001/002/003/006/007/008 (đồng bộ realtime, xung đột, lịch sử nâng cao, ghi chú, test mất mạng) chuyển DEFERRED dù Milestone 7 chưa làm hết — chuyển sang làm Milestone 8 trước   Chủ dự án yêu cầu trực tiếp ("pending m7 đi. bắt đầu làm m8 đi")   Chủ dự án
+  2026-11-27   M7-001/002 (Realtime sync) quay lại từ DEFERRED sang DONE, chọn trước M6-007..009 (AI) và M8-010 (build iOS)   Chủ dự án yêu cầu "làm tiếp tính năng bị thiếu" không nêu cụ thể — Claude chọn Realtime vì không cần tài khoản/quyết định chi phí mới (khác AI/iOS, đều cần xác nhận trước theo CLAUDE.md mục 8, 9) và đã có sẵn trong blueprint   Claude tự quyết theo CLAUDE.md mục 1.8 (ưu tiên giải pháp không phát sinh chi phí/tài khoản); báo lại cho chủ dự án trong cùng phiên
+  2026-11-27   Thêm 2 task mới M7-009 (ảnh kỷ niệm), M7-010 (rời Couple) vào milestone M7, đánh dấu TODO   Rà soát lại toàn bộ `PROGRESS.md` khi chủ dự án hỏi "còn cần làm gì nữa không" — phát hiện quyết định mở rộng MVP ngày 2026-11-11 (ảnh kỷ niệm + rời couple chính thức thuộc MVP) chưa từng được tách thành task ID cụ thể, chỉ nằm trong Change Log nên dễ bị bỏ sót. Xác nhận bằng cách đọc code thật: tab Kỷ niệm vẫn "Chưa khả dụng trong bản demo", không có migration `memories`/`memory_media`, không có RPC/nút "rời couple" nào trong `src/`   Chủ dự án — cần xác nhận có muốn làm 2 việc này không và quyết định chính sách dữ liệu khi rời couple (câu hỏi mở trong chính `DATABASE_SCHEMA.md`) trước khi Claude bắt đầu
 
 ## 10. Lỗi và vấn đề cần xử lý
 
@@ -1131,6 +1393,10 @@ cần đến.
   2026-11-27   Migration `supabase/migrations/20261127000001_date_plans.sql` — chủ dự án chạy qua SQL Editor; Claude test trực tiếp RPC `save_date_plan` + RLS qua REST API (tài khoản test có sẵn)   **PASS toàn bộ** — RPC ghi đúng (1 chặng đón + 2 chặng hoạt động), tự đọc lại đúng dữ liệu, chặng "đón người yêu" lưu địa chỉ NULL đúng thiết kế riêng tư, chặn đúng `couple_id` không phải thành viên (HTTP 400), RLS chặn đúng tài khoản thứ 3 đọc/ghi (0 dòng, HTTP 400)   M6-012 xác nhận DONE hoàn toàn
   2026-11-27   `datePlans.ts` (M7-004) — 2 script Node gọi thật REST API Supabase: query embed `itinerary_stops(count)`, đọc chi tiết 1 lịch trình + stops   **PASS toàn bộ** — embed count trả đúng (3), đọc chi tiết đúng 3 chặng theo thứ tự `sequence`   Dùng lại lịch trình test đã tạo ở bước kiểm tra M6-012
   2026-11-27   Migration `supabase/migrations/20261127000002_date_plan_status.sql` — chủ dự án chạy qua SQL Editor; Claude test trực tiếp RPC `update_date_plan_status` qua REST API (4 ca: hợp lệ, trạng thái sai, plan không tồn tại, tài khoản không liên quan)   **PASS toàn bộ** — đổi trạng thái thật thành công (`version` tăng đúng), cả 3 ca còn lại đều bị chặn đúng (HTTP 400 với mã lỗi rõ ràng)   M7-005 xác nhận DONE hoàn toàn
+  2026-11-27   M8-001..005: script hồi quy đầu-cuối — đăng nhập thật, đọc Couple thật, tìm địa điểm Nominatim thật, tính route OSRM thật, tạo + đổi trạng thái lịch trình thật   **PASS toàn bộ**, không phát hiện lỗi mới trong code hiện tại   Phát hiện: Supabase free tier giới hạn email xác nhận/giờ, gặp HTTP 429 khi thử tạo 2 tài khoản test liên tiếp trong vài giây — không phải lỗi app
+  2026-11-27   M8-007: audit bảo mật/secret toàn bộ repo (grep + kiểm tra migration)   **PASS toàn bộ** — không có secret bị lộ, RLS đầy đủ, mọi RPC an toàn   Chi tiết ở mục 4 (M8-007)
+  2026-11-27   Migration `supabase/migrations/20261127000003_date_plans_realtime.sql` — chủ dự án chạy qua SQL Editor; Claude test thật bằng script Node (`@supabase/supabase-js`): đăng nhập, tạo 1 lịch trình thử, mở kênh Realtime, gọi RPC đổi trạng thái   **PASS** — nhận đúng sự kiện `UPDATE` qua kênh Realtime dưới 1 giây sau khi RPC chạy xong   M7-002 xác nhận DONE ở tầng dữ liệu; còn lịch trình thử "Realtime verify test" trong Couple test cần chủ dự án xoá (SQL dọn dẹp ghi ở mục 4, M7-002)
+  2026-11-27   Migration `supabase/migrations/20261127000004_date_plan_notes.sql` — chủ dự án chạy qua SQL Editor; Claude test thật bằng script Node (4 ca: ghi bình thường, chuỗi rỗng, quá 2000 ký tự, `plan_id` sai)   **PASS toàn bộ (7/7 assertion)** — ghi/đọc đúng, `version` tăng đúng, chuỗi rỗng thành `NULL`, 2 ca lỗi đều bị chặn đúng mã lỗi   M7-007 xác nhận DONE ở tầng dữ liệu; còn lịch trình thử "Notes verify test" cần chủ dự án xoá nếu muốn (SQL ghi ở mục 4, M7-007)
 
 Các loại kiểm tra cần phân biệt: - Lint. - Typecheck. - Unit test. -
 Integration test. - Build. - Chạy trên Android emulator/thiết bị thật. -
@@ -1170,27 +1436,42 @@ Ghi các quyết định quan trọng để Claude ở phiên sau không tự th
   2026-11-27   M6: `date_plans`/`itinerary_stops` dùng cột tiền hậu tố `_vnd` (bigint) thay vì `_minor` như `docs/DATABASE_SCHEMA.md` gợi ý   Khớp quy ước đã dùng xuyên suốt từ M3 (`couple_preferences.default_budget_vnd`) — không thêm tầng "minor unit" mới chỉ dùng ở 2 cột này   Mức độ nhỏ, Claude tự quyết theo CLAUDE.md, không cần hỏi lại
   2026-11-27   M6: ghi `date_plans`/`itinerary_stops` CHỈ qua RPC `save_date_plan` (security definer), không có RLS policy insert trực tiếp cho client   Giống mẫu `create_couple`/`create_couple_invitation` — ghi nguyên tử 1 plan + nhiều stops trong 1 transaction, tránh ghi dở dang nếu lỗi giữa chừng   Nếu sau này cần client tự insert/update (ví dụ M7 sửa lịch trình), phải thêm RLS policy hoặc RPC mới tương ứng
   2026-11-27   M6-011: ban đầu chỉ làm "xoá chặng" (tính lại tuyến/giờ thật qua OSRM), để "thêm chặng"/"sắp xếp lại thứ tự" pending   Xoá chặng là thao tác đơn giản nhất, giá trị cao nhất trong thời gian cho phép ban đầu; để pending theo yêu cầu chủ dự án ("cái nào chưa làm được thì để pending")   **Cập nhật cùng ngày**: đã làm nốt "thêm chặng" (tìm địa điểm thật gần chặng cuối) và "sắp xếp lại" (nút lên/xuống) — M6-011 nay đã DONE hoàn toàn, xem Work Log cùng ngày
-  2026-11-27   M7-004: tab "Lịch của chúng ta" chia sắp tới/đã qua theo so sánh `starts_at` với giờ hiện tại, KHÔNG theo `status`   Chưa có hành động nào để người dùng tự đổi `status` (xem M7-005 phần chưa làm) — nếu chia theo status, mọi lịch trình (luôn ở `draft`) sẽ rơi vào "sắp tới" kể cả đã diễn ra   Khi M7-005 có hành động đổi trạng thái thật, cần xem lại có nên kết hợp cả hai tiêu chí hay không
+  2026-11-27   M7-004: tab "Lịch của chúng ta" chia sắp tới/đã qua theo so sánh `starts_at` với giờ hiện tại, KHÔNG theo `status`   Chưa có hành động nào để người dùng tự đổi `status` (xem M7-005 phần chưa làm) — nếu chia theo status, mọi lịch trình (luôn ở `draft`) sẽ rơi vào "sắp tới" kể cả đã diễn ra   **Cập nhật 2026-11-27 (M7-006)**: đã kết hợp cả hai tiêu chí — `completed`/`cancelled` HOẶC đã quá giờ đều tính là "đã qua"
   2026-11-27   M7-004: xoá các export mock lịch trình không còn dùng (`mockItineraries`, `mockUpcomingItinerary`, `mockItineraryStops`, `mockItineraryTotals`, type `MockItinerary`/`MockItineraryStop`) khỏi `src/constants/mock-data.ts`   Không còn màn hình nào tham chiếu sau khi `dates.tsx`/`index.tsx`/`itinerary-result.tsx` đã chuyển sang dữ liệu thật — xác nhận bằng grep toàn bộ `src/` trước khi xoá   Không ảnh hưởng chức năng nào đang hoạt động
 
 ## 13. Việc tiếp theo
 
 Claude luôn cập nhật tối đa 3 việc tiếp theo theo thứ tự ưu tiên:
 
-1.  **Chủ dự án tự mở app trên điện thoại thật** (`npm run dev`) để xác
-    nhận qua giao diện thật: (a) bản sửa BUG-017 (lấy vị trí hiện tại);
-    (b) tạo/sửa/lưu một lịch trình; (c) tab Lịch hẹn hiện đúng, mở chi
-    tiết và thử bấm "Đánh dấu đã hoàn thành"/"Huỷ lịch trình". Toàn bộ
-    M6+M7-004/005 đã kiểm tra PASS bằng script gọi API thật + REST API
-    với Supabase thật (xem mục 11), nhưng **chưa thử qua giao diện thật
-    trên thiết bị**.
-2.  **M6-007..009 (tích hợp AI)**: cần chủ dự án xác nhận chọn provider AI
-    (ví dụ OpenAI) trước khi bắt đầu — có thể phát sinh chi phí (CLAUDE.md
-    mục 8, 9). Phần deterministic planner đã xong hoàn toàn và hoạt động
-    độc lập, không bắt buộc phải có AI mới dùng được app.
-3.  **M7-001/002/003/006/007**: đồng bộ realtime giữa 2 thiết bị (Supabase
-    Realtime), xử lý xung đột cập nhật, lịch sử buổi hẹn và ghi chú sau
-    buổi hẹn — chưa làm.
+1.  **Cài thử file APK Android** (M8-009, cả 2 migration U-013/U-014 đều
+    đã chạy + kiểm tra thật xong) tại
+    `https://expo.dev/artifacts/eas/5_92H74vXP0y2D_jwk8OOywTMFhm6d5U7rzPb2asSmg.apk`
+    — Claude chưa thể tự xác nhận app chạy đúng ngoài thiết bị thật
+    (CLAUDE.md mục 10). Tiện thể có thể xoá 2 lịch trình thử ("Realtime
+    verify test", "Notes verify test") bằng SQL ghi ở mục 4 (M7-002,
+    M7-007), không bắt buộc.
+2.  **M8-006/008 (BLOCKED)**: cần chủ dự án tự mở app trên điện thoại
+    thật để xác nhận trực quan — đồng bộ tức thời giữa 2 thiết bị, lịch
+    sử gộp status/ngày, ghi chú buổi hẹn (M7-002/006/007 đã xác nhận
+    đúng ở tầng dữ liệu, lý tưởng 1 Android + 1 iOS nếu có), và layout
+    hiển thị đúng trên máy của mình. Nhân tiện xác nhận luôn: (a) bản
+    sửa BUG-017 (lấy vị trí hiện tại); (b) tạo/sửa/lưu lịch trình; (c)
+    đánh dấu hoàn thành/huỷ lịch trình — tất cả đã PASS qua script gọi
+    API thật (mục 11) nhưng chưa thử qua giao diện thật.
+3.  **4 việc đều cần chủ dự án xác nhận trước khi Claude làm tiếp** (CLAUDE.md
+    mục 8, 9 — không tự ý vì đều liên quan tài khoản mới/chi phí/chính
+    sách dữ liệu):
+    -   **M7-009 (ảnh kỷ niệm)** — chính thức thuộc MVP từ 2026-11-11
+        nhưng vừa phát hiện chưa từng làm (xem mục 4); cần bật Supabase
+        Storage + khối lượng việc tương đối lớn.
+    -   **M7-010 (rời Couple)** — cũng thuộc MVP, nhưng cần chủ dự án
+        quyết định chính sách dữ liệu chung trước (xoá/giữ/khoá khi 1
+        người rời đi).
+    -   **M6-007..009 (tích hợp AI)** — cần chọn provider, có thể phát
+        sinh chi phí. Không bắt buộc để app dùng được (deterministic
+        planner đã chạy độc lập).
+    -   **M8-010 (build iOS)** — cần thêm Apple Developer account (phí
+        hàng năm).
 
 Việc khác (không nằm trong 3 ưu tiên nhưng cần nhớ):
 
